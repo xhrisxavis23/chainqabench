@@ -1,0 +1,6 @@
+# Keep the complete dataset and build tools on GitHub. Only the four
+# worked examples embedded in index.html belong on the project site.
+exclude:
+  - benchmark/
+  - evidence-hierarchy/
+  - README.md

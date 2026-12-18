@@ -1,24 +1,115 @@
 # ChainQABench
 
-**ICLR 2027** · A Benchmark for Evidence-Grounded Question Answering over Blockchain Data
+**A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-Seungbin Kim\*, Seunghyeon Jung\*, Byungsoo Kang, Seongchan Park, Gaeun Kim, Hyunho Jeon, Daehyun Kim, Woojin Lee, Huisu Jang†
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.0.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) · [Citation](#citation)
+
+Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
+
+For example, [T1-01](https://xhrisxavis23.github.io/chainqabench/#T1-01) asks for an address’s net token flow over 100 blocks. Five transfer logs show 91,095,567 units received and 70,274,909,357 sent. A complete answer must report both totals and the net change of −70,183,813,790 in the token’s base unit.
+
+## Choose a task
+
+Each task has 40 questions. The 58 computational questions ask for derived values. The 102 adjudicative questions ask whether a claim follows from the evidence allowed by the task rulebook.
+
+| Task and rulebook | What the model must do | Required fields | Worked example |
+|---|---|---:|---|
+| [T1 · Asset flows](benchmark/rulebook/T1_rulebook.md) | Reconstruct transfers and distinguish incoming, outgoing and net amounts. | 231 | [T1-01](https://xhrisxavis23.github.io/chainqabench/#T1-01) |
+| [T2 · Exchange attribution](benchmark/rulebook/T2_rulebook.md) | Combine transaction patterns with dated labels to assess exchange control. | 185 | [T2-02](https://xhrisxavis23.github.io/chainqabench/#T2-02) |
+| [T3 · MEV-related interactions](benchmark/rulebook/T3_rulebook.md) | Check swap order, amounts and senders to test a proposed interaction. | 262 | [T3-06](https://xhrisxavis23.github.io/chainqabench/#T3-06) |
+| [T4 · AMM wash-trading patterns](benchmark/rulebook/T4_rulebook.md) | Determine whether a swap sequence meets the pattern criteria. These criteria alone cannot establish intent. | 265 | [T4-02](https://xhrisxavis23.github.io/chainqabench/#T4-02) |
+
+## Get the data
+
+| File | How to use it |
+|---|---|
+| [questions.jsonl](benchmark/questions.jsonl) | Start here for inference. Each line contains a question ID (`qid`), task, type, difficulty, prompt path, instruction and required field names. |
+| [System prompts](benchmark/prompts/) and [rulebooks](benchmark/rulebook/) | Resolve `system_prompt_path` relative to `benchmark/`. Pair the prompt and question with the evidence allowed for the experiment. |
+| [Answer key](benchmark/ChainQABench_160_answer_key.csv) | Use `answer_json` for typed references and `validation_json` for matching rules, tolerances and weights. |
+| [Item records](benchmark/ChainQABench_160_item.csv) | Inspect answers, evidence summaries, calculation notes and metadata for error analysis. |
+| [Analytical units and provenance links](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) | Download the precomputed Parquet tables separately to trace units to their supporting actions. |
+
+**Keep both CSV files out of model inputs.** They contain answers. Join files by `qid` during analysis. The question file alone does not supply the Ethereum records needed to answer the questions.
+
+## Score predictions
+
+Use Python 3.10 or later. The [scorer](benchmark/score.py) uses only the standard library. These commands run without downloading the Ethereum snapshot or the release archive.
+
+```bash
+git clone https://github.com/xhrisxavis23/chainqabench.git
+cd chainqabench
+python3 benchmark/check.py
+python3 benchmark/score.py benchmark/example_submission.json -o report.json
+```
+
+The consistency check tests a perfect submission, one answered question and an empty submission. The expected question counts are `160/160`, `1/160` and `0/160`. The [example submission](benchmark/example_submission.json) intentionally answers only T1-01, so its score is **1/160 questions and 3/943 fields**.
+
+For your own run, save a JSON object keyed by `qid`. Use the exact field names listed in `answer_fields` and supply plain values.
+
+```json
+{
+  "T1-01": {
+    "inflow_raw": 91095567,
+    "outflow_raw": 70274909357,
+    "flow_delta_raw": -70183813790
+  }
+}
+```
+
+```bash
+python3 benchmark/score.py predictions.json -o report.json
+```
+
+Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Missing fields receive no credit. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report contains reference answers.
+
+## Evidence hierarchy
+
+The hierarchy connects raw Ethereum records (L1) to decoded protocol actions (L2) and analytical units (L3). Dated attribution context (L4) supports questions about entities when the rulebook permits it.
+
+### Trace a swap pair
+
+From the repository root, run the [worked example](evidence-hierarchy/example/T3-06.json) in a Python environment with the following dependencies.
+
+```bash
+python3 -m pip install -r evidence-hierarchy/requirements.txt
+python3 evidence-hierarchy/example/trace.py
+```
+
+In block 25,376,136, pair `2814146` links the outer swaps at log indices 10 and 19. The middle swap is at log 15. The script traces these records and checks the pool label. The [T3 rulebook](benchmark/rulebook/T3_rulebook.md) describes the additional checks for a sandwich verdict.
+
+### Download precomputed units
+
+[Release v1.0.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) contains **9,667,793 analytical units** and **22,011,679 membership links** across six unit types. Download the [ZIP (562 MiB)](https://github.com/xhrisxavis23/chainqabench/releases/download/v1.0.0/chainqabench-provenance.zip) and [SHA256SUMS](https://github.com/xhrisxavis23/chainqabench/releases/download/v1.0.0/SHA256SUMS) into the same directory. On Linux, run the following commands there.
+
+```bash
+sha256sum -c SHA256SUMS
+unzip chainqabench-provenance.zip
+```
+
+The [DuckDB example](evidence-hierarchy/README.md#query-the-release) joins unit IDs to source coordinates. To rebuild the layers, see the [required inputs and build instructions](evidence-hierarchy/README.md#rebuild-from-snapshot-inputs).
+
+**Release scope.** The repository includes the scorer and L1–L4 builders. The full raw snapshot, external attribution tables, complete materialized graph and independent verifier used to reconstruct reference answers are outside this release. A full rebuild requires separate inputs.
+
+## Paper results
+
+The [model comparison](https://xhrisxavis23.github.io/chainqabench/#results) reproduces [Table 6](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf#page=8). Eleven models were evaluated under four conditions. The highest question accuracy was 53.1%.
+
+| Condition | Evidence available to the model |
+|---|---|
+| Raw | Raw records and any permitted attribution context |
+| +Actions | Raw evidence plus decoded transfers, swaps and other protocol actions |
+| +Units | The preceding evidence plus grouped analytical units |
+| +Retrieval | Retrieved evidence for 110 in-context questions. The 50 SQL questions reuse the +Units responses. |
+
+## Authors
+
+Seungbin Kim<sup>1*</sup>, Seunghyeon Jung<sup>2*</sup>, Byungsoo Kang<sup>3</sup>, Seongchan Park<sup>3</sup>, Gaeun Kim<sup>3</sup>, Hyunho Jeon<sup>3</sup>, Daehyun Kim<sup>3</sup>, Woojin Lee<sup>2</sup>, Huisu Jang<sup>1†</sup>
+
+<sup>1</sup> Soongsil University · <sup>2</sup> Dongguk University-Seoul · <sup>3</sup> Dunamu
 
 \* These authors contributed equally to this work.
 
 † [Huisu Jang](mailto:yej523@ssu.ac.kr) is the corresponding author.
-
-[Website](https://xhrisxavis23.github.io/chainqabench/) · [Paper](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Benchmark](benchmark/) · [Evidence hierarchy](evidence-hierarchy/) · [Data release](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0)
-
-ChainQABench evaluates evidence-grounded question answering over Ethereum data. Its 160 expert-curated questions cover asset flows, exchange attribution, MEV-related interactions, and AMM wash-trading patterns.
-
-| Resource | Contents |
-|---|---|
-| [Benchmark](benchmark/) | Questions, typed references, grading rules, scorer, prompts, and four task rulebooks |
-| [Evidence hierarchy](evidence-hierarchy/) | L1–L4 builders and a worked example tracing a swap pair to its raw logs |
-| [Precomputed units and provenance](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) | Six analytical unit tables and their membership links in Parquet |
-
-Start with [questions.jsonl](benchmark/questions.jsonl) for model inputs. Keep reference answers separate during evaluation. The paper describes how the authors independently verified the references. The independent verifier, full Ethereum snapshot and external label tables are outside this release.
 
 ## Citation
 
@@ -32,8 +123,8 @@ Start with [questions.jsonl](benchmark/questions.jsonl) for model inputs. Keep r
 }
 ```
 
-## Local preview
+## Website preview
 
-Run `python3 -m http.server 8000` from this directory and open [localhost](http://localhost:8000/). The site reads all 160 questions, evidence summaries, computation notes, and reference answers from the released JSONL and CSV files. Filter by task, type, or difficulty and share a question with its ID, for example [T3-06](https://xhrisxavis23.github.io/chainqabench/#T3-06). The model comparison uses Table 6, and the four worked examples link to Appendix G.
+Run `python3 -m http.server 8000` from the repository root and open [localhost](http://localhost:8000/). The project page contains the four worked examples from Appendix G. The full dataset and build tools are available in this repository.
 
 The Inter and Space Grotesk fonts are distributed under the SIL Open Font License. See the license files in `assets/`.

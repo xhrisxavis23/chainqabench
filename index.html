@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ChainQABench · ICLR 2027 | Evidence-grounded question answering over blockchain data</title>
-<meta name="description" content="Explore 160 expert-curated Ethereum questions, compare 11 language models across four evidence conditions, and read the ChainQABench paper.">
+<meta name="description" content="See one example from each ChainQABench task, compare 11 language models and get the 160-question Ethereum benchmark on GitHub.">
 <meta name="citation_title" content="ChainQABench: A Benchmark for Evidence-Grounded Question Answering over Blockchain Data">
 <meta name="citation_author" content="Seungbin Kim">
 <meta name="citation_author" content="Seunghyeon Jung">
@@ -20,7 +20,7 @@
 <meta name="citation_pdf_url" content="https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="ChainQABench · ICLR 2027">
-<meta property="og:description" content="How well can language models reason over blockchain data? Explore 160 Ethereum questions across four tasks and results from 11 models.">
+<meta property="og:description" content="How well can language models reason over blockchain data? Explore four examples, compare 11 models and get the full dataset on GitHub.">
 <meta property="og:image" content="https://xhrisxavis23.github.io/chainqabench/assets/preview.png?v=4">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xhrisxavis23.github.io/chainqabench/">
@@ -28,31 +28,25 @@
 <link rel="canonical" href="https://xhrisxavis23.github.io/chainqabench/">
 <link rel="icon" href="assets/mark.svg?v=4">
 <link rel="preload" as="font" href="assets/inter.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
-<script defer src="app.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script defer src="app.js?v=5"></script>
 </head>
 <body id="top">
 <svg class="sprites" aria-hidden="true"><symbol id="i-paper" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7zM14 2v6h5M9 12h6M9 16h4"/></symbol>
 <symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13c0 4.7 16 4.7 16 0v-13M4 12c0 4.7 16 4.7 16 0"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
-<symbol id="i-quote" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 19V12Q2 4 11 4v3Q6 7 6 11h5v8zm12 0V12q0-8 9-8v3q-5 0-5 4h5v8z"/></symbol>
 <symbol id="i-ask" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-12 8.5L3 22l1.6-5.7A9 9 0 1 1 21 12Z"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2C12 12 12 12 12 13m0 3v.1"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
 <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20v-7m7 7V9m7 11V4" stroke-width="3" /></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
-<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
-<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
-<symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
-<symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-4-3 2-2a5 5 0 1 1 7 7l-2 2m-5 5-2 2a5 5 0 1 1-7-7l2-2"/></symbol>
 </svg>
-<a class="skip" href="#tasks">Skip to questions</a>
+<a class="skip" href="#tasks">Skip to examples</a>
 <header><div class="wrap bar">
 <a class="brand" href="#overview"><img width="36" height="36" src="assets/mark.svg?v=4" alt="">ChainQABench</a>
-<nav id="nav" aria-label="Main"><a href="#overview" aria-current="location">Overview</a><a href="#tasks">Explorer</a><a href="#results">Results</a><a href="#resources">Resources</a><a href="#citation">Citation</a></nav>
+<nav id="nav" aria-label="Main"><a href="#overview" aria-current="location">Overview</a><a href="#tasks">Examples</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
 <a class="repo" href="https://github.com/xhrisxavis23/chainqabench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.17c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.77 2.71 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.11-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.83 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.17v3.17c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>GitHub <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
 <button id="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
 </div></header>
@@ -70,37 +64,80 @@
 <div class="actions">
 <a class="btn primary" href="ChainQABench.pdf" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-paper"/></svg>Paper</a>
 <a class="btn" href="https://github.com/xhrisxavis23/chainqabench"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.17c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.77 2.71 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.11-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.83 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.17v3.17c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>GitHub</a>
-<a class="btn" href="#resources"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg>Dataset</a>
-<a class="btn" href="#hierarchy"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Evidence hierarchy</a>
+<a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg>Dataset</a>
+<a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Evidence hierarchy</a>
 </div></div></div>
 <dl class="wrap stats"><div><svg class="ico" aria-hidden="true"><use href="#i-ask"/></svg><dt>Expert-curated questions</dt><dd>160</dd></div><div><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><dt>Benchmark tasks</dt><dd>4</dd></div><div><svg class="ico" aria-hidden="true"><use href="#i-cpu"/></svg><dt>Language models</dt><dd>11</dd></div><div><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg><dt>Best question accuracy</dt><dd>53.1%</dd></div></dl>
 </section>
 <section id="tasks" class="wrap section">
-<div class="intro"><h2>Question explorer</h2>
-<p>Explore real Ethereum transactions, inspect the evidence, and check the reference answers.</p></div>
-<div class="filters" role="group" aria-label="Task filter">
-<button aria-pressed="true" data-task="">All tasks</button>
-<button aria-pressed="false" data-task="T1"><b>T1</b> Asset flows</button>
-<button aria-pressed="false" data-task="T2"><b>T2</b> Exchange attribution</button>
-<button aria-pressed="false" data-task="T3"><b>T3</b> MEV interactions</button>
-<button aria-pressed="false" data-task="T4"><b>T4</b> AMM wash trading</button>
+<div class="intro"><h2>Task examples</h2>
+<p>Four examples from the paper, one per task. <a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark">Get all 160 questions on GitHub ↗</a></p></div>
+<div class="filters" role="group" aria-label="Choose a task example">
+<button aria-pressed="true" aria-controls="T1-01"><b>T1</b> Asset flows</button>
+<button aria-pressed="false" aria-controls="T2-02"><b>T2</b> Exchange attribution</button>
+<button aria-pressed="false" aria-controls="T3-06"><b>T3</b> MEV interactions</button>
+<button aria-pressed="false" aria-controls="T4-02"><b>T4</b> AMM wash trading</button>
 </div>
-<div class="explorer">
-<div class="browser">
-<label class="search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Search questions or IDs" aria-label="Search questions or IDs"></label>
-<div class="refine">
-<select id="difficulty" aria-label="Difficulty"><option value="">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
-<select id="kind" aria-label="Question type"><option value="">All types</option><option value="computation">Computation</option><option value="adjudication">Adjudication</option></select>
+<article class="example" id="T1-01" aria-labelledby="title-T1-01">
+<div class="prompt">
+<div class="sample-meta"><span class="chip">T1-01</span><span class="chip neutral">easy</span><span class="chip neutral">computation</span></div>
+<h3 id="title-T1-01">How much did the address gain or lose?</h3>
+<p class="question">For address 0x1ab4973a48dc892cd9971ece8e01dcc7688f8f23, between blocks 25369414 and 25369513, compute how much token 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 it received, how much it sent, and therefore its net increase or decrease. Report all three as integers in the token&#x27;s base unit.</p>
+<div class="jump"><a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/rulebook/T1_rulebook.md">Rulebook ↗</a>
+<a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/prompts/T1_system.md">System prompt ↗</a>
+<a href="ChainQABench.pdf#page=38" target="_blank" rel="noopener">Example G.1 ↗</a></div>
 </div>
-<div class="tally"><span id="count" role="status">Loading questions…</span><button id="reset">Reset filters</button></div>
-<div id="list" role="group" aria-label="Matching questions"></div>
+<div class="proof">
+<details open><summary>Evidence</summary><div class="log-scroll" tabindex="0"><table class="records"><caption>Transfers for 0x1ab4973a…</caption><thead><tr><th scope="col">Block</th><th scope="col">Log</th><th scope="col">Direction</th><th scope="col">Base units</th></tr></thead><tbody><tr><td>25369427</td><td>513</td><td>Out</td><td>50,234,507,919</td></tr><tr><td>25369477</td><td>1007</td><td>In</td><td>27,323,876</td></tr><tr><td>25369491</td><td>524</td><td>In</td><td>63,771,691</td></tr><tr><td>25369494</td><td>483</td><td>Out</td><td>41,200,719</td></tr><tr><td>25369504</td><td>1026</td><td>Out</td><td>19,999,200,719</td></tr></tbody></table></div></details>
+<details><summary>How to solve it</summary><p>Filter by token_address and block range, then add value as an integer to I when to_address is the target and to O when from_address is the target. The token transfer table is not provided — select Transfer topic0 from logs and build it by decoding 3 topics as ERC-20 (amount in data), 4 as ERC-721 (tokenId indexed), and 1 as the nonstandard form with all three in data.</p></details>
+<details><summary>Reference answer · 3 fields</summary><dl><dt>inflow_raw</dt><dd>91095567</dd><dt>outflow_raw</dt><dd>70274909357</dd><dt>flow_delta_raw</dt><dd>-70183813790</dd></dl></details>
 </div>
-<article id="example" aria-label="Selected question">
-<div class="pager"><span id="position"></span><button id="share" aria-label="Copy question link" title="Copy question link"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg></button>
-<button id="prev" aria-label="Previous question"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button><button id="next" aria-label="Next question"><svg class="ico" aria-hidden="true"><use href="#i-next"/></svg></button></div>
-<div id="item" aria-live="polite"><p>Questions and scoring rules are also available in the <a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark">benchmark repository</a>.</p></div>
 </article>
+<article class="example" id="T2-02" aria-labelledby="title-T2-02" hidden>
+<div class="prompt">
+<div class="sample-meta"><span class="chip">T2-02</span><span class="chip neutral">hard</span><span class="chip neutral">adjudication</span></div>
+<h3 id="title-T2-02">Does an exchange control this address?</h3>
+<p class="question">Is address 0x28c6c06298d514db089934071355e5743bf21d60 controlled by an exchange? Report the value produced by each of the three methods and the final adjudication.</p>
+<div class="jump"><a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/rulebook/T2_rulebook.md">Rulebook ↗</a>
+<a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/prompts/T2_system.md">System prompt ↗</a>
+<a href="ChainQABench.pdf#page=39" target="_blank" rel="noopener">Example G.2 ↗</a></div>
 </div>
+<div class="proof">
+<details open><summary>Evidence</summary><p>The label&#x27;s attributed entity is <code>binance</code>, and its establishment time is 2024-01-05 00:00:00.000 UTC, before the start of W26 (2026-06-22). The identification level is L1 address label.</p></details>
+<details><summary>How to solve it</summary><p>Compute each of the three techniques, count how many are true, and check whether all three conditions of the rule are satisfied.</p></details>
+<details><summary>Reference answer · 7 fields</summary><dl><dt>techniques</dt><dd>3</dd><dt>label_sources</dt><dd>1</dd><dt>sweep</dt><dd>748</dd><dt>in_d</dt><dd>222405</dd><dt>out_d</dt><dd>15582</dd><dt>claim_verdict</dt><dd>supported</dd><dt>label_status</dt><dd>silver</dd></dl></details>
+</div>
+</article>
+<article class="example" id="T3-06" aria-labelledby="title-T3-06" hidden>
+<div class="prompt">
+<div class="sample-meta"><span class="chip">T3-06</span><span class="chip neutral">hard</span><span class="chip neutral">adjudication</span></div>
+<h3 id="title-T3-06">Do the three swaps form a sandwich?</h3>
+<p class="question">Adjudicate whether the first and last of the three consecutive swaps in block 25376136 of Uniswap V2 pool 0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b form a sandwich. Check round trip, common owner of the two legs, third-party middle transaction, same-block ordering, and absence of an accompanying liquidation.</p>
+<div class="jump"><a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/rulebook/T3_rulebook.md">Rulebook ↗</a>
+<a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/prompts/T3_system.md">System prompt ↗</a>
+<a href="ChainQABench.pdf#page=39" target="_blank" rel="noopener">Example G.3 ↗</a></div>
+</div>
+<div class="proof">
+<details open><summary>Evidence</summary><div class="log-scroll" tabindex="0"><table class="records"><caption>Swap amounts in base units · Block 25,376,136</caption><thead><tr><th scope="col">Log</th><th scope="col">Token</th><th scope="col">Amount in</th><th scope="col">Amount out</th></tr></thead><tbody><tr><td>10</td><td>0 → 1</td><td>13,349,442,379,841,536</td><td>824,788,903,897,635,095,576,576</td></tr><tr><td>15</td><td>0 → 1</td><td>109,105,899,313,124,715</td><td>6,588,867,640,749,834,538,345,296</td></tr><tr><td>19</td><td>1 → 0</td><td>824,788,903,616,160,118,865,920</td><td>13,819,998,996,791,296</td></tr></tbody></table></div><a class="source" href="https://github.com/xhrisxavis23/chainqabench/blob/main/evidence-hierarchy/example/T3-06.json">Inspect source logs on GitHub ↗</a></details>
+<details><summary>How to solve it</summary><p>Check the net-change sign·sender·block of the three swaps, and also check whether the middle transaction&#x27;s sender differs from the front and back and whether the front and back transactions have liquidation events.</p></details>
+<details><summary>Reference answer · 7 fields</summary><dl><dt>reciprocal</dt><dd>true</dd><dt>same_sender</dt><dd>true</dd><dt>victim_third_party</dt><dd>true</dd><dt>same_block</dt><dd>true</dd><dt>liq_absent</dt><dd>true</dd><dt>claim_verdict</dt><dd>supported</dd><dt>label_status</dt><dd>anchor_gold</dd></dl></details>
+</div>
+</article>
+<article class="example" id="T4-02" aria-labelledby="title-T4-02" hidden>
+<div class="prompt">
+<div class="sample-meta"><span class="chip">T4-02</span><span class="chip neutral">hard</span><span class="chip neutral">adjudication</span></div>
+<h3 id="title-T4-02">Do these swaps match a wash-trading pattern?</h3>
+<p class="question">In Uniswap V2 pool 0x1d88f9632f83ba8516f7a457015babc3b86870e7, a same-sender run beginning at block 25405824 contains ten trades. Adjudicate whether it is wash trading, state whether each of the five conditions passes, and give the final conclusion.</p>
+<div class="jump"><a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/rulebook/T4_rulebook.md">Rulebook ↗</a>
+<a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/prompts/T4_system.md">System prompt ↗</a>
+<a href="ChainQABench.pdf#page=40" target="_blank" rel="noopener">Example G.4 ↗</a></div>
+</div>
+<div class="proof">
+<details open><summary>Evidence</summary><p>first_block 25405824, last_block 25405833, initiator address 0xe5bc9f883c86ab6157474ca64681af6e9b12a56b. The preceding swap is at block 25405821 with initiator address 0x445b712a72162669777c3201399c9076bf350ad1, and the following swap is at block 25405833 with initiator address 0x530a67058e381780e0b6ce09823a815ea642810d, so the run is cut off on both sides.</p></details>
+<details><summary>How to solve it</summary><p>Join the Swap logs with tx to attach transaction.from, and scan in sort order, cutting the runs where the same value continues.</p></details>
+<details><summary>Reference answer · 6 fields</summary><dl><dt>span</dt><dd>9</dd><dt>min_ratio</dt><dd>0.0</dd><dt>single_initiator</dt><dd>true</dd><dt>mev_checks</dt><dd>[0, 0, 0]</dd><dt>claim_verdict</dt><dd>supported</dd><dt>label_status</dt><dd>anchor_gold</dd></dl></details>
+</div>
+</article>
 <p class="note">The snapshot covers June 22–28, 2026 (UTC), with 16.34 million transactions, 39.19 million logs and 105.23 million traces. Five domain experts defined the rules for each task. An independent verifier reconstructed the reference answers from the raw records.</p>
 </section>
 <section id="results" class="band"><div class="wrap section">
@@ -118,35 +155,7 @@
 <dt>+Units</dt><dd>Models also receive grouped evidence such as net flows or related transactions.</dd>
 <dt>+Retrieval</dt><dd>For the 110 in-context questions, models receive only the retrieved subset of evidence. The 50 SQL questions reuse the +Units responses.</dd></dl></details>
 </div></section>
-<section id="resources" class="wrap section">
-<div class="intro"><h2>Research resources</h2><p>Download the questions, score predictions, or trace a swap back to the original logs.</p></div>
-<div class="resources">
-<article><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><h3>Benchmark dataset</h3><p>Each of the four tasks contains 40 questions. Use the question-only JSONL with the task prompts and evidence. Keep the answers separate for scoring.</p>
-<a href="benchmark/questions.jsonl" download>Questions · JSONL <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark/prompts">System prompts <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark/rulebook">Task rulebooks <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark">Benchmark repository <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-</article>
-<article><svg class="ico" aria-hidden="true"><use href="#i-code"/></svg><h3>Evaluation</h3><p>Compare model outputs against 943 required fields. The answer key includes reference values, field types and matching rules.</p>
-<a href="benchmark/ChainQABench_160_answer_key.csv" download>Answer key · CSV <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></a>
-<a href="benchmark/ChainQABench_160_item.csv" download>Item records · CSV <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/blob/main/benchmark/score.py">Scoring script <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark#scoring">Example submission <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-</article>
-<article id="hierarchy"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg><h3>Evidence hierarchy</h3><p>Build layers L1–L4 or download 9.67 million analytical units and 22 million links to protocol actions. The full raw snapshot and external labels are separate inputs.</p>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy">L1–L4 builders <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy#trace-a-real-example">Trace a swap pair <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0">Units and links · 562 MiB <svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
-<a href="ChainQABench.pdf#page=7">Evidence conditions <svg class="ico" aria-hidden="true"><use href="#i-paper"/></svg></a>
-</article>
-</div>
-<details class="definitions"><summary>Run the scorer locally</summary>
-<p>From the repository root, use Python 3.10 or later. The example answers T1-01 only. Replace the example file with your predictions for a full evaluation.</p>
-<pre>python3 benchmark/check.py
-python3 benchmark/score.py benchmark/example_submission.json -o report.json</pre>
-<p>The scorer checks predictions against the answer key. The independent verifier described in the paper is outside this release.</p></details>
-</section>
-<section id="citation" class="band"><div class="wrap section">
+<section id="citation"><div class="wrap section">
 <div class="cite"><h2>Citation</h2><button class="btn" id="copy"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Copy BibTeX</button></div>
 <pre tabindex="0" id="bib">@inproceedings{kim2027chainqabench,
   title = {{ChainQABench}: A Benchmark for Evidence-Grounded Question Answering over Blockchain Data},
