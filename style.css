@@ -32,10 +32,15 @@ nav a[aria-current],nav a:hover,.repo:hover{color:var(--blue)}
 nav a[aria-current]:after{content:'';position:absolute;inset:auto 0 -1px;height:2.5px;background:var(--blue);border-radius:3px}
 .brand:hover,.btn:hover,nav a:hover,.repo:hover{text-decoration:none}
 #menu{display:none}
-.hero{position:relative;isolation:isolate;padding:49px 0 46px;background:linear-gradient(180deg,#fff,#f8fbff);overflow:hidden}
-.hero:before,.hero:after{content:'';position:absolute;top:0;bottom:0;z-index:-1;width:min(30vw,50vw - 300px,520px);background:url(assets/ledger.svg) left center/cover no-repeat;mask-image:linear-gradient(90deg,#000 0%,#000 40%,transparent 100%);opacity:.86}
+.hero{position:relative;isolation:isolate;padding:49px 0 46px;background:linear-gradient(180deg,#fff,#f7faff);overflow:hidden}
+.hero:before,.hero:after{
+ content:'';position:absolute;inset-block:0;z-index:-1;pointer-events:none;
+ width:clamp(158px,50vw - 302px, min(35vw,510px));
+ background:url(assets/ledger.svg?v=6) 0 50% / 200% auto no-repeat;
+ mask-image:linear-gradient(to right,black 68%,transparent)
+}
 .hero:before{left:0}
-.hero:after{right:0;transform:scaleX(-1) scaleY(-1)}
+.hero:after{right:0;background-position:100% 50%;mask-image:linear-gradient(to left,black 68%,transparent)}
 .mast{text-align:center;margin:auto;width:min(94%,880px)}
 .conference{justify-content:center;gap:7px;color:var(--blue);font-weight:720;letter-spacing:.065em;font-size:15px}
 .conference svg{height:27px;width:20px}
@@ -51,7 +56,6 @@ sup{vertical-align:super;font-size:.68em;margin-inline:2px;line-height:0}
 .aff sup{color:var(--blue);font-weight:600}
 .credits{color:#59677d;font-size:12.5px}
 .credits span{margin-left:12px}
-.credits a{margin-left:6px}
 .actions{justify-content:center;gap:12px;flex-wrap:wrap}
 .btn{display:inline-flex;justify-content:center;gap:9px;font-size:15px;font-weight:570;border-radius:26px;padding:0 22px;height:46px;border:1px solid #ced9e9;box-shadow:0 2px 3px #16378309;background:white;color:var(--ink)}
 .btn:hover{color:var(--blue);border-color:#8cb2fe;background:#f0f6ff}
@@ -129,18 +133,19 @@ pre{margin-top:18px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.8 ui
 footer{padding:26px 0;font-size:14px}
 footer .brand{font-size:18px}
 @media(max-width:1120px){
- .hero:before,.hero:after{background-size:385px auto;width:19%;mask-image:linear-gradient(90deg,black,transparent)}
  .stats>div{gap:4px 10px}
  .stats .ico{width:40px;height:40px;padding:8px;border-radius:12px}
  .stats dt{font-size:12px}.stats dd{font-size:30px}
  nav{gap:23px;margin:0}
  .filters button{padding:8px 11px;font-size:13px}
 }
+@media(max-width:1040px){
+ .hero:before,.hero:after{width:20%;height:250px;top:-12px}
+}
 @media(max-width:900px){
  .example:not([hidden]){grid-template-columns:minmax(0,1fr)}
  .prompt,.proof{padding:21px}
  .prompt{border-right:0;border-bottom:1px solid var(--line)}
- .hero:before,.hero:after{width:21%;opacity:.5;background-size:270px auto}
  .names{font-size:15px;column-gap:12px}
  .brand{font-size:18px}.brand img{width:30px}
  .bar{height:60px}
@@ -162,7 +167,7 @@ footer .brand{font-size:18px}
 @media(max-width:740px){
  .mast{width:92%}
  .hero{padding:35px 0 32px}
- .hero:before,.hero:after{height:160px;width:25%;background-size:180px auto;opacity:.65;mask-image:linear-gradient(95deg,#000,transparent 90%);top:-35px}
+ .hero:before,.hero:after{width:min(27vw,138px);height:130px;top:-29px;opacity:.82}
  .conference{font-size:12px;gap:5px}
  .conference svg{height:22px}
  h1{font-size:clamp(36px,11.2vw,64px);margin:14px 0 12px}
