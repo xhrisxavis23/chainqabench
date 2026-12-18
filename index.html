@@ -3,10 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ChainQABench | Evidence-grounded question answering over blockchain data</title>
+<title>ChainQABench · ICLR 2027 | Evidence-grounded question answering over blockchain data</title>
 <meta name="description" content="Explore 160 expert-curated Ethereum questions, compare 11 language models across four evidence conditions, and read the ChainQABench paper.">
+<meta name="citation_title" content="ChainQABench: A Benchmark for Evidence-Grounded Question Answering over Blockchain Data">
+<meta name="citation_author" content="Seungbin Kim">
+<meta name="citation_author" content="Seunghyeon Jung">
+<meta name="citation_author" content="Byungsoo Kang">
+<meta name="citation_author" content="Seongchan Park">
+<meta name="citation_author" content="Gaeun Kim">
+<meta name="citation_author" content="Hyunho Jeon">
+<meta name="citation_author" content="Daehyun Kim">
+<meta name="citation_author" content="Woojin Lee">
+<meta name="citation_author" content="Huisu Jang">
+<meta name="citation_conference_title" content="International Conference on Learning Representations">
+<meta name="citation_publication_date" content="2027">
+<meta name="citation_pdf_url" content="https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf">
 <meta name="theme-color" content="#060c19">
-<meta property="og:title" content="ChainQABench">
+<meta property="og:title" content="ChainQABench · ICLR 2027">
 <meta property="og:description" content="How well can language models reason over blockchain data? Explore 160 Ethereum questions across four tasks and results from 11 models.">
 <meta property="og:image" content="https://xhrisxavis23.github.io/chainqabench/assets/preview.png">
 <meta property="og:type" content="website">
@@ -15,7 +28,7 @@
 <link rel="canonical" href="https://xhrisxavis23.github.io/chainqabench/">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" as="font" href="assets/space-grotesk.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script defer src="app.js?v=2"></script>
 </head>
 <body id="top">
@@ -36,11 +49,13 @@
 <section id="overview">
 <div class="wrap hero">
 <div class="copy">
-<div class="tag"><span></span> Ethereum &nbsp;/&nbsp; LLM Benchmark</div>
+<div class="tag"><span></span> ICLR 2027 &nbsp;/&nbsp; Ethereum benchmark</div>
 <h1>ChainQA<span>Bench</span></h1>
 <p>A Benchmark for Evidence-Grounded Question Answering over Blockchain Data</p>
-<div class="actions"><a class="btn primary" href="ChainQABench.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#file"/></svg>Read paper<svg class="ico"><use href="#out"/></svg></a>
-<a class="btn" href="#resources">Get benchmark<svg class="ico"><use href="#down"/></svg></a></div>
+<a class="byline" href="#authors" title="Authors, affiliations and contribution notes"><span>Seungbin Kim<sup>*</sup>,</span> <span>Seunghyeon Jung<sup>*</sup>,</span> <span>Byungsoo Kang,</span> <span>Seongchan Park,</span> <span>Gaeun Kim,</span> <span>Hyunho Jeon,</span> <span>Daehyun Kim,</span> <span>Woojin Lee,</span> <span>Huisu Jang<sup>†</sup></span></a>
+<div class="actions"><a class="btn primary" href="ChainQABench.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#file"/></svg>Paper <span>PDF</span></a>
+<a class="btn" href="https://github.com/xhrisxavis23/chainqabench" target="_blank" rel="noopener">GitHub<svg class="ico"><use href="#out"/></svg></a>
+<a class="btn" href="#resources">Benchmark<svg class="ico"><use href="#down"/></svg></a></div>
 </div>
 <div class="art" aria-hidden="true"><img src="assets/ethereum.svg" width="720" height="570" alt=""></div>
 </div>
@@ -64,8 +79,8 @@
 <article>
 <div class="case-label">4 LAYERS &nbsp; / &nbsp; 22M PROVENANCE LINKS</div>
 <h3>Evidence hierarchy</h3>
-<p>Trace a swap pair back to its Ethereum logs. Explore the L1–L4 builders or download the analytical units and their links to protocol actions.</p>
-<div class="resource-links"><a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy">View hierarchy <svg class="ico"><use href="#out"/></svg></a><a href="https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0"><svg class="ico"><use href="#download"/></svg>Units &amp; links · ZIP</a></div>
+<p>Trace a swap pair back to its Ethereum logs. Explore the L1–L4 builders or download the L3 units and their links to L2 actions.</p>
+<div class="resource-links"><a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy">View hierarchy <svg class="ico"><use href="#out"/></svg></a><a href="https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0"><svg class="ico"><use href="#download"/></svg>Release v1.0.0 · 562 MiB</a></div>
 </article>
 </div>
 </section>
@@ -107,9 +122,11 @@
 <div class="names"><span>Seungbin Kim<sup>1*</sup></span><span>Seunghyeon Jung<sup>2*</sup></span><span>Byungsoo Kang<sup>3</sup></span><span>Seongchan Park<sup>3</sup></span><span>Gaeun Kim<sup>3</sup></span><span>Hyunho Jeon<sup>3</sup></span><span>Daehyun Kim<sup>3</sup></span><span>Woojin Lee<sup>2</sup></span><span>Huisu Jang<sup>1†</sup></span></div>
 <div class="aff"><span><sup>1</sup>Soongsil University</span><span><sup>2</sup>Dongguk University-Seoul</span><span><sup>3</sup>Dunamu</span></div>
 <p class="note">* These authors contributed equally to this work.<br>† Corresponding author &nbsp; <a href="mailto:yej523@ssu.ac.kr">yej523@ssu.ac.kr</a></p>
-<div class="cite"><div><h3>Cite ChainQABench</h3><button class="btn" id="copy">Copy BibTeX</button></div><pre tabindex="0" id="bib">@misc{kim_chainqabench,
+<div class="cite" id="citation"><div><h3>Cite ChainQABench</h3><button class="btn" id="copy">Copy BibTeX</button></div><pre tabindex="0" id="bib">@inproceedings{kim2027chainqabench,
   title = {{ChainQABench}: A Benchmark for Evidence-Grounded Question Answering over Blockchain Data},
   author = {Kim, Seungbin and Jung, Seunghyeon and Kang, Byungsoo and Park, Seongchan and Kim, Gaeun and Jeon, Hyunho and Kim, Daehyun and Lee, Woojin and Jang, Huisu},
+  booktitle = {International Conference on Learning Representations},
+  year = {2027},
   url = {https://xhrisxavis23.github.io/chainqabench/}
 }</pre></div>
 </section>
