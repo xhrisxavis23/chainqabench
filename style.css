@@ -14,10 +14,10 @@ a:hover,button:hover,.note a{color:var(--blue)}
 .sprites,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ico{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 header{position:sticky;top:0;z-index:10;background:#060b16ed;backdrop-filter:blur(16px);border-bottom:1px solid #18243c}
-.navbar,.brand,nav,.git,.actions,.btn,.tag,.tools,.tools a,.choices button,.cite>div,footer{display:flex;align-items:center}
+.navbar,.brand,nav,.git,.actions,.btn,.tag,.tools,.resource-links a,.choices button,.cite>div,footer{display:flex;align-items:center}
 .navbar{height:74px;justify-content:space-between}
 .brand{font:700 21px var(--heading);letter-spacing:-.9px;gap:10px}
-nav{gap:38px;margin-right:6%;font-size:14px;font-weight:500;color:#acb9ce}
+nav{gap:32px;margin-right:5%;font-size:14px;font-weight:500;color:#acb9ce}
 nav a{position:relative;padding:25px 0}
 nav a[aria-current]{color:white}
 nav a[aria-current]:after{content:'';position:absolute;inset:auto 0 0;height:2px;background:var(--blue)}
@@ -81,10 +81,10 @@ article dd{color:#86dfff;text-align:right}
 #results{background:#0a1221;border-block:1px solid var(--rule)}
 .tools{justify-content:space-between;gap:14px;flex-wrap:wrap;margin:38px 0 14px}
 .switch{display:inline-flex;padding:4px;background:#050d1b;border:1px solid #23334e;border-radius:10px}
-.switch button,.tools a{color:#b1c6e3;font-weight:550;font-size:14px}
+.switch button,.resource-links a{color:#b1c6e3;font-weight:550;font-size:14px}
 .switch button{padding:8px 15px;border-radius:7px}
 .switch button[aria-pressed=true]{background:#203862;color:white}
-.tools a{gap:8px;color:var(--blue)}
+.resource-links a:not(.btn){gap:8px;color:var(--blue)}
 .scroll{overflow:auto;margin:22px 0 15px;border:1px solid #263651;border-radius:12px}
 table{width:100%;border-collapse:collapse;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 th,td{padding:14px 21px;font-weight:450;border-bottom:1px solid var(--rule)}
@@ -130,3 +130,15 @@ footer .brand{font-size:17px}
  .stats dt{font-size:12px}.stats dd{font-size:33px}article{padding:19px}h3{font-size:20px}.switch button{font-size:13px;padding-inline:10px}.definitions dl{grid-template-columns:1fr;gap:5px}.definitions dd{margin-bottom:10px}.names{display:grid;grid-template-columns:1fr 1fr;font-size:15px}.aff{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+#resources{border-bottom:1px solid var(--rule);padding-block:70px}
+.packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:32px}
+.packages article{display:flex;flex-direction:column}
+.packages h3{font-size:28px}
+.packages .case-label{font-size:12px;letter-spacing:.04em}
+.packages p{margin-bottom:24px}
+.resource-links{display:flex;gap:16px 24px;flex-wrap:wrap;margin-top:auto;align-items:center}
+.resource-links a:hover{color:white}
+.resource-links .btn{height:43px;padding:0 15px;color:white}
+.resource-links .ico{width:16px}
+@media(max-width:900px){nav{gap:16px}.packages{grid-template-columns:1fr}.packages h3{font-size:24px}}
+@media(max-width:520px){#resources{padding-block:48px}.packages .case-label{font-size:11px}.packages p{font-size:15px}.resource-links a{font-size:13px}.resource-links{gap:14px}.resource-links .btn{padding-inline:10px}}

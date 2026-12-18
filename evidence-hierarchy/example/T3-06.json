@@ -1,0 +1,181 @@
+{
+  "qid": "T3-06",
+  "logs": [
+    {
+      "block": 25376136,
+      "tx_index": 1,
+      "tx_hash": "0x81ed8cd18028db5babe7445dd4767f5f24554a81144b19e23784c9526c5df232",
+      "log_index": 10,
+      "address": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topics": [
+        "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+        "0x0000000000000000000000001f2f10d1c40777ae1da742455c65828ff36df387",
+        "0x0000000000000000000000001f2f10d1c40777ae1da742455c65828ff36df387"
+      ],
+      "data": "0x000000000000000000000000000000000000000000000000002f6d3f430000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aea7e565000000000000"
+    },
+    {
+      "block": 25376136,
+      "tx_index": 2,
+      "tx_hash": "0x30bc4a691a8f17786d00116f9bf1c2654a3b24c61f12d9f83ef970eb0f3dfb68",
+      "log_index": 15,
+      "address": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topics": [
+        "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+        "0x0000000000000000000000004c82d1fbfe28c977cbb58d8c7ff8fcf9f70a2cca",
+        "0x00000000000000000000000051d0217cea90bde53f3c1a07ebf67082083a5fea"
+      ],
+      "data": "0x00000000000000000000000000000000000000000000000001839f3cc375556b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005733f3b0319116ab86350"
+    },
+    {
+      "block": 25376136,
+      "tx_index": 3,
+      "tx_hash": "0x60bfc42161905076e5870155bc81a499706f19e86abc89e850424b254fb4c462",
+      "log_index": 19,
+      "address": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topics": [
+        "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+        "0x0000000000000000000000001f2f10d1c40777ae1da742455c65828ff36df387",
+        "0x0000000000000000000000001f2f10d1c40777ae1da742455c65828ff36df387"
+      ],
+      "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000aea7e56400000000000000000000000000000000000000000000000000000000000000311937430000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "actions": [
+    {
+      "block": 25376136,
+      "tx_index": 1,
+      "tx_hash": "0x81ed8cd18028db5babe7445dd4767f5f24554a81144b19e23784c9526c5df232",
+      "log_index": 10,
+      "contract": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topic0": "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+      "n_topics": 3,
+      "kind": "swap",
+      "protocol": "uniswap_v2",
+      "name": "Swap",
+      "declaration": "Swap(address,uint256,uint256,uint256,uint256,address)",
+      "decoded": true,
+      "actor": "0x1f2f10d1c40777ae1da742455c65828ff36df387",
+      "recipient": "0x1f2f10d1c40777ae1da742455c65828ff36df387",
+      "asset": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "asset2": null,
+      "amount_int": null,
+      "amount2_int": null,
+      "pool_id": null,
+      "token_id": null,
+      "d0_int": "13349442379841536",
+      "d1_int": "-824788903897635095576576",
+      "extra": "{\"a0in\": \"13349442379841536\", \"a1in\": \"0\", \"a0out\": \"0\", \"a1out\": \"824788903897635095576576\"}",
+      "source_kind": "log"
+    },
+    {
+      "block": 25376136,
+      "tx_index": 2,
+      "tx_hash": "0x30bc4a691a8f17786d00116f9bf1c2654a3b24c61f12d9f83ef970eb0f3dfb68",
+      "log_index": 15,
+      "contract": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topic0": "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+      "n_topics": 3,
+      "kind": "swap",
+      "protocol": "uniswap_v2",
+      "name": "Swap",
+      "declaration": "Swap(address,uint256,uint256,uint256,uint256,address)",
+      "decoded": true,
+      "actor": "0x4c82d1fbfe28c977cbb58d8c7ff8fcf9f70a2cca",
+      "recipient": "0x51d0217cea90bde53f3c1a07ebf67082083a5fea",
+      "asset": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "asset2": null,
+      "amount_int": null,
+      "amount2_int": null,
+      "pool_id": null,
+      "token_id": null,
+      "d0_int": "109105899313124715",
+      "d1_int": "-6588867640749834538345296",
+      "extra": "{\"a0in\": \"109105899313124715\", \"a1in\": \"0\", \"a0out\": \"0\", \"a1out\": \"6588867640749834538345296\"}",
+      "source_kind": "log"
+    },
+    {
+      "block": 25376136,
+      "tx_index": 3,
+      "tx_hash": "0x60bfc42161905076e5870155bc81a499706f19e86abc89e850424b254fb4c462",
+      "log_index": 19,
+      "contract": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "topic0": "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+      "n_topics": 3,
+      "kind": "swap",
+      "protocol": "uniswap_v2",
+      "name": "Swap",
+      "declaration": "Swap(address,uint256,uint256,uint256,uint256,address)",
+      "decoded": true,
+      "actor": "0x1f2f10d1c40777ae1da742455c65828ff36df387",
+      "recipient": "0x1f2f10d1c40777ae1da742455c65828ff36df387",
+      "asset": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "asset2": null,
+      "amount_int": null,
+      "amount2_int": null,
+      "pool_id": null,
+      "token_id": null,
+      "d0_int": "-13819998996791296",
+      "d1_int": "824788903616160118865920",
+      "extra": "{\"a0in\": \"0\", \"a1in\": \"824788903616160118865920\", \"a0out\": \"13819998996791296\", \"a1out\": \"0\"}",
+      "source_kind": "log"
+    }
+  ],
+  "pair": {
+    "pair_id": 2814146,
+    "pool": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+    "contract": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+    "protocol": "uniswap_v2",
+    "tx_i": "0x81ed8cd18028db5babe7445dd4767f5f24554a81144b19e23784c9526c5df232",
+    "li_i": 10,
+    "b_i": 25376136,
+    "ti_i": 1,
+    "ord_i": 20,
+    "sender_i": "0xae2fc483527b8ef99eb5d9b44875f005ba1fae13",
+    "tx_j": "0x60bfc42161905076e5870155bc81a499706f19e86abc89e850424b254fb4c462",
+    "li_j": 19,
+    "b_j": 25376136,
+    "ti_j": 3,
+    "ord_j": 22,
+    "sender_j": "0xae2fc483527b8ef99eb5d9b44875f005ba1fae13",
+    "block_gap": 0,
+    "n_between": 1,
+    "same_tx": false,
+    "source_kind": "log",
+    "boundary_rule_id": "T3-v0.1 \u00a74 sandwich: same pool(addr+poolId) \u00b7 ordered pair \u00b7 j.block-i.block \u2264 5 \u00b7 no direction/sender/victim/success filter",
+    "rulebook_version": "rulebook_0827/T3_mev_adjudication_rulebook_v0.1_2026-09-03 + T4_amm_wash_trading_rulebook_v0.3_2026-08-25 + T2_cex_attribution_rulebook_v0.3_2026-08-25"
+  },
+  "membership": [
+    {
+      "unit_type": "pair",
+      "unit_id": "2814146",
+      "role": "swap_i",
+      "ordinal": 0,
+      "dst_type": "event_action",
+      "tx_hash": "0x81ed8cd18028db5babe7445dd4767f5f24554a81144b19e23784c9526c5df232",
+      "log_index": 10,
+      "trace_address": null,
+      "block": 25376136
+    },
+    {
+      "unit_type": "pair",
+      "unit_id": "2814146",
+      "role": "swap_j",
+      "ordinal": 1,
+      "dst_type": "event_action",
+      "tx_hash": "0x60bfc42161905076e5870155bc81a499706f19e86abc89e850424b254fb4c462",
+      "log_index": 19,
+      "trace_address": null,
+      "block": 25376136
+    }
+  ],
+  "attribution": [
+    {
+      "address": "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b",
+      "entity_id": "dune:uniswap",
+      "method": "dune_direct",
+      "available_block": 25369413,
+      "source_kind": "external"
+    }
+  ]
+}

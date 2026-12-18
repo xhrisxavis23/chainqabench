@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+benchmark/score_report.json
+evidence-hierarchy/output/
+evidence-hierarchy/data/rpc/w26_full/data/
+evidence-hierarchy/data/rpc_parquet/
+evidence-hierarchy/data/Dune_data/
+evidence-hierarchy/data/w26_labeling/
+*.zip

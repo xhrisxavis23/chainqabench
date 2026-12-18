@@ -15,8 +15,8 @@
 <link rel="canonical" href="https://xhrisxavis23.github.io/chainqabench/">
 <link rel="icon" href="assets/mark.svg">
 <link rel="preload" as="font" href="assets/space-grotesk.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="app.js?v=2"></script>
 </head>
 <body id="top">
 <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,7 +28,7 @@
 </svg>
 <header><div class="wrap navbar">
 <a class="brand" href="#top"><img src="assets/mark.svg" width="32" height="34" alt="">ChainQABench</a>
-<nav id="nav" aria-label="Sections"><a href="#overview" aria-current="location">Overview</a><a href="#tasks">Tasks</a><a href="#results">Results</a><a href="#authors">Authors</a></nav>
+<nav id="nav" aria-label="Sections"><a href="#overview" aria-current="location">Overview</a><a href="#resources">Resources</a><a href="#tasks">Tasks</a><a href="#results">Results</a><a href="#authors">Authors</a></nav>
 <a class="git" href="https://github.com/xhrisxavis23/chainqabench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.17c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.77 2.71 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.11-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.83 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.17v3.17c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>GitHub<svg class="ico"><use href="#out"/></svg></a>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><svg class="ico" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
 </div></header>
@@ -40,7 +40,7 @@
 <h1>ChainQA<span>Bench</span></h1>
 <p>A Benchmark for Evidence-Grounded Question Answering over Blockchain Data</p>
 <div class="actions"><a class="btn primary" href="ChainQABench.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#file"/></svg>Read paper<svg class="ico"><use href="#out"/></svg></a>
-<a class="btn" href="#results">Explore results<svg class="ico"><use href="#down"/></svg></a></div>
+<a class="btn" href="#resources">Get benchmark<svg class="ico"><use href="#down"/></svg></a></div>
 </div>
 <div class="art" aria-hidden="true"><img src="assets/ethereum.svg" width="720" height="570" alt=""></div>
 </div>
@@ -50,6 +50,24 @@
 <div><dt>Language models</dt><dd>11</dd></div>
 <div><dt>Best question accuracy</dt><dd>53.1<span>%</span></dd></div>
 </dl>
+</section>
+<section id="resources" class="wrap part">
+<div class="eyebrow">Research resources</div>
+<h2>Use ChainQABench</h2>
+<div class="packages">
+<article>
+<div class="case-label">160 QUESTIONS &nbsp; / &nbsp; 943 FIELDS</div>
+<h3>Benchmark</h3>
+<p>Run the four tasks with the original prompts and rulebooks. Use the question-only file for model inputs and the separate answer key for scoring.</p>
+<div class="resource-links"><a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/benchmark">View benchmark <svg class="ico"><use href="#out"/></svg></a><a href="benchmark/questions.jsonl" download><svg class="ico"><use href="#download"/></svg>Questions · JSONL</a></div>
+</article>
+<article>
+<div class="case-label">4 LAYERS &nbsp; / &nbsp; 22M PROVENANCE LINKS</div>
+<h3>Evidence hierarchy</h3>
+<p>Trace a swap pair back to its Ethereum logs. Explore the L1–L4 builders or download the analytical units and their links to protocol actions.</p>
+<div class="resource-links"><a class="btn" href="https://github.com/xhrisxavis23/chainqabench/tree/main/evidence-hierarchy">View hierarchy <svg class="ico"><use href="#out"/></svg></a><a href="https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0"><svg class="ico"><use href="#download"/></svg>Units &amp; links · ZIP</a></div>
+</article>
+</div>
 </section>
 <section id="tasks" class="wrap part">
 <div class="eyebrow">Benchmark tasks</div>
@@ -71,7 +89,7 @@
 <h2>How well do LLMs perform?</h2>
 <p class="lead">The highest question accuracy was <strong>53.1%</strong>. When models received decoded protocol actions alongside raw records, seven improved their question accuracy and four held steady.</p>
 <div class="tools"><div class="switch" role="group" aria-label="Accuracy metric"><button aria-pressed="true">Question accuracy</button><button aria-pressed="false">Field accuracy</button></div>
-<a href="results.csv" download><svg class="ico"><use href="#download"/></svg>Download CSV</a></div>
+</div>
 <p id="metric" aria-live="polite"></p>
 <div class="scroll" tabindex="0" role="region" aria-label="Scrollable model results">
 <table><caption class="sr">Accuracy by model and evidence condition, in percent</caption>
