@@ -6,8 +6,6 @@
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
-For example, [T1-01](https://xhrisxavis23.github.io/chainqabench/#T1-01) asks for an address’s net token flow over 100 blocks. Five transfer logs show 91,095,567 units received and 70,274,909,357 sent. A complete answer must report both totals and the net change of −70,183,813,790 in the token’s base unit.
-
 ## Choose a task
 
 Each task has 40 questions. The 58 computational questions ask for derived values. The 102 adjudicative questions ask whether a claim follows from the evidence allowed by the task rulebook.
@@ -101,16 +99,6 @@ The [model comparison](https://xhrisxavis23.github.io/chainqabench/#results) rep
 | +Units | The preceding evidence plus grouped analytical units |
 | +Retrieval | Retrieved evidence for 110 in-context questions. The 50 SQL questions reuse the +Units responses. |
 
-## Authors
-
-Seungbin Kim<sup>1*</sup>, Seunghyeon Jung<sup>2*</sup>, Byungsoo Kang<sup>3</sup>, Seongchan Park<sup>3</sup>, Gaeun Kim<sup>3</sup>, Hyunho Jeon<sup>3</sup>, Daehyun Kim<sup>3</sup>, Woojin Lee<sup>2</sup>, Huisu Jang<sup>1†</sup>
-
-<sup>1</sup> Soongsil University · <sup>2</sup> Dongguk University-Seoul · <sup>3</sup> Dunamu
-
-\* These authors contributed equally to this work.
-
-† [Huisu Jang](mailto:yej523@ssu.ac.kr) is the corresponding author.
-
 ## Citation
 
 ```bibtex
@@ -122,9 +110,3 @@ Seungbin Kim<sup>1*</sup>, Seunghyeon Jung<sup>2*</sup>, Byungsoo Kang<sup>3</su
   url = {https://xhrisxavis23.github.io/chainqabench/}
 }
 ```
-
-## Website preview
-
-Run `python3 -m http.server 8000` from the repository root and open [localhost](http://localhost:8000/). The project page contains the four worked examples from Appendix G. The full dataset and build tools are available in this repository.
-
-The Inter and Space Grotesk fonts are distributed under the SIL Open Font License. See the license files in `assets/`.
