@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChainQABench | Evidence-grounded question answering over blockchain data</title>
+<meta name="description" content="Explore 160 expert-curated Ethereum questions, compare 11 language models across four evidence conditions, and read the ChainQABench paper.">
+<meta name="theme-color" content="#060c19">
+<meta property="og:title" content="ChainQABench">
+<meta property="og:description" content="How well can language models reason over blockchain data? Explore 160 Ethereum questions across four tasks and results from 11 models.">
+<meta property="og:image" content="https://xhrisxavis23.github.io/chainqabench/assets/preview.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xhrisxavis23.github.io/chainqabench/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://xhrisxavis23.github.io/chainqabench/">
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" as="font" href="assets/space-grotesk.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body id="top">
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M13 2H5v20h14V8zM13 2v6h6M9 12h6m-6 4h6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+</svg>
+<header><div class="wrap navbar">
+<a class="brand" href="#top"><img src="assets/mark.svg" width="32" height="34" alt="">ChainQABench</a>
+<nav id="nav" aria-label="Sections"><a href="#overview" aria-current="location">Overview</a><a href="#tasks">Tasks</a><a href="#results">Results</a><a href="#authors">Authors</a></nav>
+<a class="git" href="https://github.com/xhrisxavis23/chainqabench" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.17c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.69-1.29-1.69-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.03 1.77 2.71 1.26 3.37.96.11-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.73 0-1.27.45-2.3 1.2-3.11-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.2 1.19a11.15 11.15 0 0 1 5.83 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.17v3.17c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>GitHub<svg class="ico"><use href="#out"/></svg></a>
+<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation"><svg class="ico" viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
+</div></header>
+<main>
+<section id="overview">
+<div class="wrap hero">
+<div class="copy">
+<div class="tag"><span></span> Ethereum &nbsp;/&nbsp; LLM Benchmark</div>
+<h1>ChainQA<span>Bench</span></h1>
+<p>A Benchmark for Evidence-Grounded Question Answering over Blockchain Data</p>
+<div class="actions"><a class="btn primary" href="ChainQABench.pdf" target="_blank" rel="noopener"><svg class="ico"><use href="#file"/></svg>Read paper<svg class="ico"><use href="#out"/></svg></a>
+<a class="btn" href="#results">Explore results<svg class="ico"><use href="#down"/></svg></a></div>
+</div>
+<div class="art" aria-hidden="true"><img src="assets/ethereum.svg" width="720" height="570" alt=""></div>
+</div>
+<dl class="wrap stats">
+<div><dt>Expert-curated questions</dt><dd>160</dd></div>
+<div><dt>Benchmark tasks</dt><dd>4</dd></div>
+<div><dt>Language models</dt><dd>11</dd></div>
+<div><dt>Best question accuracy</dt><dd>53.1<span>%</span></dd></div>
+</dl>
+</section>
+<section id="tasks" class="wrap part">
+<div class="eyebrow">Benchmark tasks</div>
+<h2>What can the evidence tell us?</h2>
+<p class="lead">One Ethereum transaction can leave dozens of records. ChainQABench tests whether a model can connect them, compute an answer, and recognize when the evidence is inconclusive.</p>
+<div class="explorer">
+<div class="choices" role="group" aria-label="Select a benchmark task">
+<button aria-pressed="true"><span>T1</span>Asset flows<svg class="ico"><use href="#arrow"/></svg></button>
+<button aria-pressed="false"><span>T2</span>Exchange attribution<svg class="ico"><use href="#arrow"/></svg></button>
+<button aria-pressed="false"><span>T3</span>MEV-related interactions<svg class="ico"><use href="#arrow"/></svg></button>
+<button aria-pressed="false"><span>T4</span>AMM wash-trading patterns<svg class="ico"><use href="#arrow"/></svg></button>
+</div>
+<article id="example" aria-live="polite"></article>
+</div>
+<div class="scope"><div><h3>From raw records to answers</h3><p>The Ethereum snapshot spans June 22–28, 2026 (UTC). It contains <strong>16.34 million transactions</strong>, 39.19 million logs, and 105.23 million traces.</p></div><div><h3>How we verify each answer</h3><p>Five domain experts defined which evidence each task permits. An independent verifier reconstructs every reference answer from the raw records using those rules.</p></div></div>
+</section>
+<section id="results"><div class="wrap part">
+<div class="eyebrow">Model evaluation</div>
+<h2>How well do LLMs perform?</h2>
+<p class="lead">The highest question accuracy was <strong>53.1%</strong>. When models received decoded protocol actions alongside raw records, seven improved their question accuracy and four held steady.</p>
+<div class="tools"><div class="switch" role="group" aria-label="Accuracy metric"><button aria-pressed="true">Question accuracy</button><button aria-pressed="false">Field accuracy</button></div>
+<a href="results.csv" download><svg class="ico"><use href="#download"/></svg>Download CSV</a></div>
+<p id="metric" aria-live="polite"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable model results">
+<table><caption class="sr">Accuracy by model and evidence condition, in percent</caption>
+<thead><tr><th scope="col">Model</th><th scope="col"><button>Raw</button></th><th scope="col"><button>+Actions</button></th><th scope="col"><button>+Units</button></th><th scope="col"><button>+Retrieval</button></th></tr></thead><tbody></tbody></table></div>
+<p class="note">Bold values mark the best score in each column. Select a column heading to sort. <a href="ChainQABench.pdf#page=8" target="_blank" rel="noopener">Table 6 ↗</a></p>
+<details class="definitions"><summary>What changes across evidence conditions?</summary>
+<dl><dt>Raw</dt><dd>Models receive raw records and any permitted attribution context.</dd>
+<dt>+Actions</dt><dd>Decoded transfers, swaps, and other protocol actions are added.</dd>
+<dt>+Units</dt><dd>Models also receive grouped evidence such as net flows or related transactions.</dd>
+<dt>+Retrieval</dt><dd>For the 110 in-context questions, models receive only the retrieved subset of evidence. The 50 SQL questions reuse the +Units responses.</dd></dl></details>
+</div></section>
+<section id="authors" class="wrap part">
+<div class="eyebrow">Research team</div>
+<h2>Authors</h2>
+<div class="names"><span>Seungbin Kim<sup>1*</sup></span><span>Seunghyeon Jung<sup>2*</sup></span><span>Byungsoo Kang<sup>3</sup></span><span>Seongchan Park<sup>3</sup></span><span>Gaeun Kim<sup>3</sup></span><span>Hyunho Jeon<sup>3</sup></span><span>Daehyun Kim<sup>3</sup></span><span>Woojin Lee<sup>2</sup></span><span>Huisu Jang<sup>1†</sup></span></div>
+<div class="aff"><span><sup>1</sup>Soongsil University</span><span><sup>2</sup>Dongguk University-Seoul</span><span><sup>3</sup>Dunamu</span></div>
+<p class="note">* These authors contributed equally to this work.<br>† Corresponding author &nbsp; <a href="mailto:yej523@ssu.ac.kr">yej523@ssu.ac.kr</a></p>
+<div class="cite"><div><h3>Cite ChainQABench</h3><button class="btn" id="copy">Copy BibTeX</button></div><pre tabindex="0" id="bib">@misc{kim_chainqabench,
+  title = {{ChainQABench}: A Benchmark for Evidence-Grounded Question Answering over Blockchain Data},
+  author = {Kim, Seungbin and Jung, Seunghyeon and Kang, Byungsoo and Park, Seongchan and Kim, Gaeun and Jeon, Hyunho and Kim, Daehyun and Lee, Woojin and Jang, Huisu},
+  url = {https://xhrisxavis23.github.io/chainqabench/}
+}</pre></div>
+</section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" alt="" width="24" height="25">ChainQABench</a><a href="#top">Back to top ↑</a></footer>
+</body></html>
