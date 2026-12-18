@@ -34,6 +34,6 @@ Start with [questions.jsonl](benchmark/questions.jsonl) for model inputs. Keep r
 
 ## Local preview
 
-Run `python3 -m http.server 8000` from this directory and open [localhost](http://localhost:8000/). The site includes the 11-model comparison from Table 6 and four examples adapted from Appendix G.
+Run `python3 -m http.server 8000` from this directory and open [localhost](http://localhost:8000/). The site reads all 160 questions, evidence summaries, computation notes, and reference answers from the released JSONL and CSV files. Filter by task, type, or difficulty and share a question with its ID, for example [T3-06](https://xhrisxavis23.github.io/chainqabench/#T3-06). The model comparison uses Table 6, and the four worked examples link to Appendix G.
 
 The Inter and Space Grotesk fonts are distributed under the SIL Open Font License. See the license files in `assets/`.

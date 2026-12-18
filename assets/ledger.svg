@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 510" fill="none">
+<defs>
+ <linearGradient id="front" x2=".8" y2="1"><stop stop-color="#f6faff"/><stop offset="1" stop-color="#c0dbff"/></linearGradient>
+ <linearGradient id="side" x1=".2" y1=".1" x2=".5" y2="1"><stop stop-color="#b8d7ff"/><stop offset="1" stop-color="#77afff"/></linearGradient>
+ <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#deecff"/></linearGradient>
+ <linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#88b8ff"/><stop offset="1" stop-color="#2564ee"/></linearGradient>
+ <pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+  <path d="m0 0 104 60m0-60L0 60" stroke="#c7dbfa" stroke-width=".85"/><circle cx="52" cy="30" r="1.65" fill="#a1c4fb"/>
+ </pattern>
+ <g id="cube" stroke="#79aaf8" stroke-linejoin="round" stroke-width="1.25">
+  <path d="M0 0 52 30 52-30 0-60Z" fill="url(#front)"/>
+  <path d="M52 30 104 0 104-60 52-30Z" fill="url(#side)"/>
+  <path d="M0-60 52-90 104-60 52-30Z" fill="url(#paper)"/>
+  <path d="M4-56 50-29V25" stroke="white" stroke-width="2" opacity=".85"/>
+ </g>
+ <g id="small" stroke="#4985ee" stroke-linejoin="round">
+  <path d="M0 0 18 10 18-10 0-20Z" fill="#98c4ff"/>
+  <path d="M18 10 36 0 36-20 18-10Z" fill="url(#deep)"/>
+  <path d="M0-20 18-30 36-20 18-10Z" fill="#dfedff"/>
+ </g>
+ <g id="ghost" stroke="#a2c6fa" stroke-width="1.5" stroke-linejoin="round"><path d="M0 0 52 30 104 0V-60L52-90 0-60Z" fill="#f6faff" fill-opacity=".68"/><path d="m0-60 52 30 52-30M52-30V30"/><path d="m0 0 52-30 52 30M52-30v-60" stroke-dasharray="3 4" opacity=".7"/></g>
+ <g id="dot"><circle r="7" fill="#f8fbff" stroke="#85affb"/><circle r="3" fill="#4f8eff"/></g>
+</defs>
+<rect width="470" height="510" fill="url(#grid)" opacity=".56"/>
+<g stroke="#91b9fb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+ <path d="m-10 54 114 66 104-60 104 60v60l105 60M0 360l104-60 104 60v60l140 81M-8 485l164-95 104 60 104-60 105 60" stroke-dasharray="4 5"/>
+ <path d="m-42 204 146 84 104-60V120L52 30-4 62M208 228l104 60v60l103 60M-15 411l119-69v-54"/>
+ <path d="m-12 307 64-37V150l78-45M104 342l52 30 78-45" stroke="#548ff8"/>
+</g>
+<use href="#ghost" transform="translate(-22 150) scale(.94)"/>
+<use href="#ghost" transform="translate(275 170) scale(.7)"/>
+<use href="#ghost" transform="translate(167 440) scale(.8)"/>
+<use href="#dot" x="104" y="342"/><use href="#dot" x="208" y="120"/><use href="#dot" x="312" y="288"/>
+<use href="#small" x="34" y="160"/><use href="#small" x="190" y="238"/><use href="#small" x="294" y="358"/>
+<use href="#cube" transform="translate(-29 413) scale(.8)"/>
+<use href="#cube" transform="translate(42 263) scale(1.2)"/>
+<g stroke="#7caef7" stroke-linejoin="round" stroke-width="1.25" transform="translate(104 191) scale(.72 .41) rotate(45)"><rect x="-22" y="-22" width="44" height="44" rx="4" fill="#daeaff"/><rect x="-12" y="-12" width="24" height="24" rx="2" fill="#bdd9ff"/></g>
+<path d="M55 220l25 14m-25-6 16 9" stroke="#8dbbff" stroke-width="3" stroke-linecap="round"/>
+<g fill="#578ff5"><circle cx="52" cy="30" r="4"/><circle cx="156" cy="390" r="4"/><circle cx="52" cy="270" r="4"/><circle cx="312" cy="120" r="3"/><circle cx="208" cy="360" r="3.5"/></g>
+</svg>
