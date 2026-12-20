@@ -58,7 +58,7 @@ For your own run, save a JSON object keyed by `qid`. Use the exact field names l
 python3 benchmark/score.py predictions.json -o report.json
 ```
 
-Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Missing fields receive no credit. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report contains reference answers.
+Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Missing fields and JSON `null` values receive no credit. A `null` element in an array or a `null` value in an object makes the entire required field incorrect. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report contains reference answers.
 
 ## Evidence hierarchy
 

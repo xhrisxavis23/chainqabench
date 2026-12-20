@@ -1,4 +1,4 @@
-"""Check package consistency and score perfect, partial and empty submissions."""
+"""Check package consistency, example scores and handling of JSON null."""
 from pathlib import Path
 from collections import Counter
 import csv
@@ -23,3 +23,17 @@ for submission, expected in [(key, (160,943)), ({'T1-01': key['T1-01']}, (1,3)),
     totals = score.summarize(score.score(submission, key, tol, weights))
     assert (totals['items_correct'], totals['fields_correct']) == expected
     print(f"{totals['items_correct']}/160 questions, {totals['fields_correct']}/943 fields")
+
+# Replace a correct false with JSON null at each supported nesting level.
+roles = key['T2-21']['role_ok']
+address = next(k for k, v in roles.items() if v is False)
+for qid, field, value in [
+    ('T2-39', 'other_role', None),
+    ('T1-08', 'privilege_event', [None, False, False, False]),
+    ('T2-21', 'role_ok', {**roles, address: None}),
+]:
+    submission = {qid: {**key[qid], field: value}}
+    result = score.score(submission, {qid: key[qid]}, tol, weights)[qid]
+    assert result['fields'][field]['present']
+    assert [f for f, v in result['fields'].items() if not v['ok']] == [field]
+    assert not result['item_ok'] and result['weighted'] == 100 - weights[qid][field]

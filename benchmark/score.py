@@ -7,6 +7,7 @@ Submission format — per item, only the fields listed in `answer_fields`:
     {"T1-01": {"inflow_raw": 91095567, "outflow_raw": 70274909357, "flow_delta_raw": -70183813790},
      "T2-21": {"claim_verdict": {"0x28c6…": "supported", …}, …}}
 
+JSON null receives no credit, including inside arrays and objects.
 Matching rules (the type of the gold value decides):
     bool        true/false (strings "true", "yes" accepted)
     int         exact (commas and surrounding blanks ignored)
@@ -91,6 +92,8 @@ def norm_str(x):
 
 def eq(got, want, tol, casefold=True):
     """The type of `want` decides the rule."""
+    if got is None:
+        return False
     if isinstance(want, bool):
         if isinstance(got, str): got = got.strip().lower() in ("true", "yes")
         return bool(got) is want
@@ -113,7 +116,6 @@ def eq(got, want, tol, casefold=True):
         if not isinstance(got, dict) or set(map(kn, got)) != set(map(kn, want)): return False
         g = {kn(a): b for a, b in got.items()}
         return all(eq(g[kn(a)], b, tol, casefold) for a, b in want.items())
-    if want is None: return got is None
     return got == want
 
 
