@@ -1,6 +1,8 @@
-# ChainQABench questions and scoring
+# ChainQABench benchmark guide
 
-Use [questions.jsonl](questions.jsonl) for the model-facing portion of the benchmark. Each line includes the item ID, task, item type, difficulty, rulebook selector (`source_dataset`), execution path (`execution_path`), path to the system prompt, English question, and required field names. Pair each question with the [task prompt](prompts/) and the [evidence](../evidence-hierarchy/) for the condition being tested.
+[Questions](questions.jsonl) · [References](#references) · [Run the four evidence conditions](#run-the-four-evidence-conditions) · [Score predictions](#score-predictions)
+
+Use [questions.jsonl](questions.jsonl) for the model-facing portion of the benchmark. Each line includes the item ID, task, item type, difficulty, rulebook selector (`source_dataset`), execution path (`execution_path`), path to the system prompt, English question, and required field names. Resolve `system_prompt_path` relative to `benchmark/`. Pair each question with the [task prompt](prompts/) and the evidence for the condition being tested.
 
 Each task has 40 questions. The 160 items comprise 58 computational and 102 adjudicative questions. The observation window covers Ethereum blocks 25,369,414 through 25,419,597.
 
@@ -10,6 +12,23 @@ Each task has 40 questions. The 160 items comprise 58 computational and 102 adju
 | [T2 · Exchange attribution](rulebook/T2_rulebook.md) | 26 | 14 | 185 |
 | [T3 · MEV-related interactions](rulebook/T3_rulebook.md) | 25 | 15 | 262 |
 | [T4 · AMM wash-trading patterns](rulebook/T4_rulebook.md) | 25 | 15 | 265 |
+
+## References
+
+Keep both CSV files out of model inputs. Join on `qid`.
+
+- [Item records](ChainQABench_160_item.csv) contain the original questions, answers, evidence summaries, computational notes and metadata.
+- [Answer key](ChainQABench_160_answer_key.csv) contains typed values in `answer_json` and field matching rules, tolerances and weights in `validation_json`.
+
+## Run the four evidence conditions
+
+To run a model on the questions, you need the [snapshot inputs](../evidence-hierarchy/README.md#rebuild-from-snapshot-inputs), model access and your own inference runner. The original model runner, retrieval implementation and saved model responses are outside the release. If you already have predictions, go directly to [Score predictions](#score-predictions).
+
+1. **Check the data.** Use the [v1.1.6 source archive](https://github.com/xhrisxavis23/chainqabench/archive/refs/tags/v1.1.6.zip) or check out that tag. Run `python3 benchmark/check.py` from the repository root. It checks the rulebook and execution path for each question, along with the scorer examples.
+2. **Prepare evidence.** Follow the [build instructions](../evidence-hierarchy/README.md#rebuild-from-snapshot-inputs) to construct L1–L4 for the same block range. The provenance ZIP alone supplies only analytical units and their membership links.
+3. **Assemble inputs.** Read `execution_path` from [questions.jsonl](questions.jsonl). For `in-context` (110 questions), supply the evidence with the question. For `SQL` (50 questions), expose the condition's tables through a read-only query interface. Follow the [prompt and tool instructions](#assemble-the-model-inputs).
+4. **Run each model.** Keep each question on its assigned path across [all four conditions](#prepare-evidence-for-each-condition). Run the 110 in-context questions four times each, once per condition. For the 50 SQL questions, run Raw, +Actions and +Retrieval, then reuse the +Retrieval responses for +Units. Each model completes 590 runs (110 × 4 + 50 × 3) for 640 scored entries. A run can involve multiple model calls.
+5. **Score each condition separately.** Save one dictionary of predictions per model and condition, keyed by `qid`. Follow the [four-file scoring example](#score-all-four-conditions) to compare 160 questions and 943 fields per file.
 
 ## Select the rulebook
 
@@ -75,25 +94,38 @@ The [layer builders](../evidence-hierarchy/) construct the hierarchy. Implement 
 
 Save raw replies and tool results separately. Extract the inner dictionary from `{"answer": {...}}`, resolve calculator expressions and variables using the run's calculator, and store the resulting values under `predictions[qid]`. Preserve JSON types. Never convert a quoted Boolean into a Boolean or substitute a reference value for a missing answer. Use an empty dictionary for a failed or unparseable run. See [example_submission.json](example_submission.json) for the scorer format.
 
-## References
+## Score predictions
 
-Keep both CSV files out of model inputs. Join on `qid`.
+Use v1.1.6 to score predictions under the camera-ready rules. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
 
-- [Item records](ChainQABench_160_item.csv) contain the original questions, answers, evidence summaries, computational notes and metadata.
-- [Answer key](ChainQABench_160_answer_key.csv) contains typed values in `answer_json` and field matching rules, tolerances and weights in `validation_json`.
-
-## Scoring
-
-Use Python 3.10 or later from the repository root. The scorer uses only the standard library.
+Use Python 3.10 or later. The [scorer](score.py) uses only the standard library. The example below uses a saved submission. It requires no Ethereum snapshot or provenance archive.
 
 ```bash
+git clone --branch v1.1.6 https://github.com/xhrisxavis23/chainqabench.git
+cd chainqabench
 python3 benchmark/check.py
 python3 benchmark/score.py benchmark/example_submission.json -o report.json
 ```
 
-Submit a JSON object mapping each item ID to a dictionary of field names and plain values. The [example](example_submission.json) answers T1-01 only. It scores 1/160 questions and 3/943 fields. Replace that file with your own predictions.
+The consistency check tests file alignment and three submissions with all, one or no questions answered. The expected question counts are `160/160`, `1/160` and `0/160`. The [example submission](example_submission.json) intentionally answers only T1-01, so its score is **1/160 questions and 3/943 fields**.
 
-Question accuracy counts items where all required fields match. Field accuracy counts individual correct fields across all 943 fields. Boolean fields require JSON `true` or `false`, including inside arrays and objects. Quoted strings such as `"false"` and numbers such as `0` and `1` receive no credit for Boolean fields. Missing fields and JSON `null` values receive no credit. A `null` element in an array or a `null` value in an object makes the entire required field incorrect. The scorer also reports weighted and verdict scores. See [score.py](score.py) for the exact comparison rules. The consistency check tests file alignment and scoring, without re-deriving references from Ethereum. To recompute reference values from source data, see the [independent verifier](../verifier/).
+For your own run, save a JSON object keyed by `qid`. Use the exact field names listed in `answer_fields` and supply plain values.
+
+```json
+{
+  "T1-01": {
+    "inflow_raw": 91095567,
+    "outflow_raw": 70274909357,
+    "flow_delta_raw": -70183813790
+  }
+}
+```
+
+```bash
+python3 benchmark/score.py predictions.json -o report.json
+```
+
+Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Boolean fields require JSON `true` or `false`, including inside arrays and objects. Quoted strings such as `"false"` and numbers such as `0` and `1` receive no credit for Boolean fields. Missing fields and JSON `null` values receive no credit. A `null` element in an array or a `null` value in an object makes the entire required field incorrect. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report also includes weighted scores, verdict scores and reference answers. To check the references against the original records, see the [independent verifier](../verifier/).
 
 ## Score all four conditions
 
