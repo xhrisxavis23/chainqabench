@@ -107,4 +107,4 @@ do
 done
 ```
 
-Check `unknown_items` and `summary.items_answered` in each report. Compute question accuracy as `100 × items_correct / 160` and field accuracy as `100 × fields_correct / 943` using the counts in `summary`. For [Figure 4](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf#page=9), sum `summary.by_task[task].correct` across the 11 models for each condition. Subtract the Raw count for the same task, multiply by 100 and divide by 440 (11 × 40). Round the final difference to one decimal place.
+Check `unknown_items` and `summary.items_answered` in each report. Compute question accuracy as `100 × items_correct / 160` and field accuracy as `100 × fields_correct / 943` using the counts in `summary`. For [Figure 4](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf#page=9), sum `summary.by_task[task].correct` across the 11 models for each condition. Subtract the Raw count for the same task, multiply by 100 and divide by 440 (11 × 40). Round the final difference to two decimal places.

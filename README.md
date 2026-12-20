@@ -2,7 +2,7 @@
 
 **A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.5](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.5) · [Citation](#citation)
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.6](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.6) · [Citation](#citation)
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
@@ -35,7 +35,7 @@ Include `source_dataset` on the line immediately before the question. The [task 
 
 You can [score saved predictions](#score-predictions) with Python alone. To run new inference, supply the [snapshot inputs](evidence-hierarchy/README.md#rebuild-from-snapshot-inputs), model access and your own inference runner. This release includes the layer builders, task prompts and scorer. It does not include the original model runner, retrieval implementation or saved model responses.
 
-1. **Check the data.** Use the [v1.1.5 source archive](https://github.com/xhrisxavis23/chainqabench/archive/refs/tags/v1.1.5.zip) or check out that tag. Run `python3 benchmark/check.py` from the repository root. It checks the rulebook and execution path for each question, along with the scorer examples.
+1. **Check the data.** Use the [v1.1.6 source archive](https://github.com/xhrisxavis23/chainqabench/archive/refs/tags/v1.1.6.zip) or check out that tag. Run `python3 benchmark/check.py` from the repository root. It checks the rulebook and execution path for each question, along with the scorer examples.
 2. **Prepare evidence.** Follow the [build instructions](evidence-hierarchy/README.md#rebuild-from-snapshot-inputs) to construct L1–L4 for the same block range. The provenance ZIP alone supplies only analytical units and their membership links.
 3. **Assemble inputs.** Read `execution_path` from [questions.jsonl](benchmark/questions.jsonl). For `in-context` (110 questions), supply the evidence with the question. For `SQL` (50 questions), expose the condition's tables through a read-only query interface. Follow the [prompt and tool instructions](benchmark/README.md#assemble-the-model-inputs).
 4. **Run each model.** Keep each question on its assigned path across [all four conditions](#paper-results). Run the 110 in-context questions four times each, once per condition. For the 50 SQL questions, run Raw, +Actions and +Retrieval, then reuse the +Retrieval responses for +Units. Each model completes 590 runs (110 × 4 + 50 × 3) for 640 scored entries. A run can involve multiple model calls.
@@ -43,12 +43,12 @@ You can [score saved predictions](#score-predictions) with Python alone. To run 
 
 ## Score predictions
 
-Use v1.1.5 to score predictions under the camera-ready rules. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
+Use v1.1.6 to score predictions under the camera-ready rules. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
 
 Use Python 3.10 or later. The [scorer](benchmark/score.py) uses only the standard library. These commands run without downloading the Ethereum snapshot or the release archive.
 
 ```bash
-git clone --branch v1.1.5 https://github.com/xhrisxavis23/chainqabench.git
+git clone --branch v1.1.6 https://github.com/xhrisxavis23/chainqabench.git
 cd chainqabench
 python3 benchmark/check.py
 python3 benchmark/score.py benchmark/example_submission.json -o report.json
