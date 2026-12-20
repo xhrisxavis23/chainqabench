@@ -69,4 +69,4 @@ python3 build.py
 python3 example/extract.py > rebuilt-example.json
 ```
 
-The preflight checks input paths. The build runs L1, L2 and L4, checks the common tables, then builds and checks L3. [config.yaml](config.yaml) sets the block range and resource settings. Use a filesystem with symlink support. Outputs include `common/l1`, `common/l2`, `common/l4`, `C/g3`, `C/membership` and `C/edges`. Build checks concern graph integrity. The independent benchmark verifier is separate.
+The preflight checks input paths. The build runs L1, L2 and L4, checks the common tables, then builds and checks L3. [config.yaml](config.yaml) sets the block range and resource settings. Use a filesystem with symlink support. Outputs include `common/l1`, `common/l2`, `common/l4`, `C/g3`, `C/membership` and `C/edges`. Build checks concern graph integrity. The [independent verifier](../verifier/) checks benchmark references against source records.

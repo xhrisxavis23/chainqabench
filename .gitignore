@@ -2,6 +2,9 @@ __pycache__/
 *.pyc
 .venv/
 benchmark/score_report.json
+verifier/_cache/
+verifier/reports/
+/data/
 evidence-hierarchy/output/
 evidence-hierarchy/data/rpc/w26_full/data/
 evidence-hierarchy/data/rpc_parquet/

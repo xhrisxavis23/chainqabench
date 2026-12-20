@@ -2,5 +2,6 @@
 # worked examples embedded in index.html belong on the project site.
 exclude:
   - benchmark/
+  - verifier/
   - evidence-hierarchy/
   - README.md

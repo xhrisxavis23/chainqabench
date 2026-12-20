@@ -2,7 +2,7 @@
 
 **A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.0.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) · [Citation](#citation)
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.0.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) · [Citation](#citation)
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
@@ -86,7 +86,20 @@ unzip chainqabench-provenance.zip
 
 The [DuckDB example](evidence-hierarchy/README.md#query-the-release) joins unit IDs to source coordinates. To rebuild the layers, see the [required inputs and build instructions](evidence-hierarchy/README.md#rebuild-from-snapshot-inputs).
 
-**Release scope.** The repository includes the scorer and L1–L4 builders. The full raw snapshot, external attribution tables, complete materialized graph and independent verifier used to reconstruct reference answers are outside this release. A full rebuild requires separate inputs.
+**Release scope.** The repository includes the scorer, L1–L4 builders and independent verifier. The full raw snapshot, external attribution tables and complete materialized graph remain separate.
+
+## Verify reference answers
+
+The [independent verifier](verifier/) recomputes quantities and verdicts from source records under each task’s rulebook. The [scorer](benchmark/score.py) compares model predictions with the published answers.
+
+From the repository root, check that the verifier has a task function and a reference for each of the 160 items.
+
+```bash
+python3 -m pip install -r verifier/requirements.txt
+python3 verifier/verify.py --check
+```
+
+This offline check tests the installation and item mapping. Recomputing the references requires [snapshot inputs and archive access](verifier/README.md#inputs).
 
 ## Paper results
 
