@@ -1,6 +1,6 @@
 # ChainQABench questions and scoring
 
-Use [questions.jsonl](questions.jsonl) for the model-facing portion of the benchmark. Each line includes the item ID, task, item type, difficulty, path to the system prompt, English question, and required field names. Pair each question with the [task prompt](prompts/) and the [evidence](../evidence-hierarchy/) for the condition being tested.
+Use [questions.jsonl](questions.jsonl) for the model-facing portion of the benchmark. Each line includes the item ID, task, item type, difficulty, rulebook selector (`source_dataset`), path to the system prompt, English question, and required field names. Pair each question with the [task prompt](prompts/) and the [evidence](../evidence-hierarchy/) for the condition being tested.
 
 The 160 items comprise 58 computational and 102 adjudicative questions. The observation window covers Ethereum blocks 25,369,414 through 25,419,597.
 
@@ -10,6 +10,16 @@ The 160 items comprise 58 computational and 102 adjudicative questions. The obse
 | [T2 · Exchange attribution](rulebook/T2_rulebook.md) | 40 | 185 |
 | [T3 · MEV-related interactions](rulebook/T3_rulebook.md) | 40 | 262 |
 | [T4 · AMM wash-trading patterns](rulebook/T4_rulebook.md) | 40 | 265 |
+
+## Select the rulebook
+
+Load the system prompt from `system_prompt_path` relative to this directory. For each row of `questions.jsonl`, build the question block as follows.
+
+```python
+question = f"[Question]\nsource_dataset: {row['source_dataset']}\n{row['instruction']}"
+```
+
+Each task contains 20 questions with `20_QA` (v1) and 20 with `30_QA` (v2.1), for 80 questions per version overall. Apply only the selected rules and keep the question block unchanged across evidence conditions.
 
 ## References
 

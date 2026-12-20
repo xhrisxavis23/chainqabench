@@ -2,7 +2,7 @@
 
 **A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.0) · [Citation](#citation)
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.1](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.1) · [Citation](#citation)
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
@@ -21,17 +21,19 @@ Each task has 40 questions. The 58 computational questions ask for derived value
 
 | File | How to use it |
 |---|---|
-| [questions.jsonl](benchmark/questions.jsonl) | Start here for inference. Each line contains a question ID (`qid`), task, type, difficulty, prompt path, instruction and required field names. |
+| [questions.jsonl](benchmark/questions.jsonl) | Start here for inference. Each line contains a question ID (`qid`), task, type, difficulty, rulebook selector (`source_dataset`), prompt path, instruction and required field names. |
 | [System prompts](benchmark/prompts/) and [rulebooks](benchmark/rulebook/) | Resolve `system_prompt_path` relative to `benchmark/`. Pair the prompt and question with the evidence allowed for the experiment. |
 | [Answer key](benchmark/ChainQABench_160_answer_key.csv) | Use `answer_json` for typed references and `validation_json` for matching rules, tolerances and weights. |
 | [Item records](benchmark/ChainQABench_160_item.csv) | Inspect answers, evidence summaries, calculation notes and metadata for error analysis. |
 | [Analytical units and provenance links](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) | Download the precomputed Parquet tables separately to trace units to their supporting actions. |
 
+Include `source_dataset` on the line immediately before the question. The [task prompt](benchmark/prompts/) uses `20_QA` for rulebook v1 and `30_QA` for v2.1. Keep the same value for that question across all four evidence conditions. See the [input example](benchmark/README.md#select-the-rulebook).
+
 **Keep both CSV files out of model inputs.** They contain answers. Join files by `qid` during analysis. The question file alone does not supply the Ethereum records needed to answer the questions.
 
 ## Score predictions
 
-Use v1.1.0 to reproduce the camera-ready scores. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
+Use v1.1.1 to reproduce the camera-ready scores. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
 
 Use Python 3.10 or later. The [scorer](benchmark/score.py) uses only the standard library. These commands run without downloading the Ethereum snapshot or the release archive.
 
