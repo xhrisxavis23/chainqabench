@@ -12,9 +12,9 @@ key, tol, weights = score.load_key(root)
 assert len(items) == len(questions) == len(key) == 160
 assert set(key) == {q['qid'] for q in questions} == {q['qid'] for q in items}
 with (root / 'ChainQABench_160_answer_key.csv').open(encoding='utf-8') as stream:
-    metadata = {row['qid']: (row['source_dataset'], row['capability_axis'])
-                for row in csv.DictReader(stream)}
-assert len({axis for _, axis in metadata.values()}) == 23
+    metadata = {row['qid']: row for row in csv.DictReader(stream)}
+assert len({row['capability_axis'] for row in metadata.values()}) == 23
+assert Counter(q['execution_path'] for q in questions) == {'in-context': 110, 'SQL': 50}
 assert Counter((q['task'], q['source_dataset']) for q in questions) == {
     (task, source): 20
     for task in ('T1', 'T2', 'T3', 'T4')
@@ -23,9 +23,11 @@ assert Counter((q['task'], q['source_dataset']) for q in questions) == {
 for item, q in zip(items, questions):
     qid = q['qid']
     assert qid == item['qid'] and q['instruction'] == item['question']
-    source, axis = metadata[qid]
-    assert q['source_dataset'] == item['source_dataset'] == source, qid
-    assert item['capability'].rsplit(' | ', 1)[-1] == axis, qid
+    row = metadata[qid]
+    assert q['source_dataset'] == item['source_dataset'] == row['source_dataset'], qid
+    assert item['capability'].rsplit(' | ', 1)[-1] == row['capability_axis'], qid
+    expected_path = 'in-context' if json.loads(row['parameters_json'] or '{}') else 'SQL'
+    assert q['execution_path'] == expected_path, qid
     assert set(q['answer_fields']) == set(key[qid]) == set(weights[qid])
     assert sum(weights[qid].values()) == 100
     assert (root / q['system_prompt_path']).is_file()
