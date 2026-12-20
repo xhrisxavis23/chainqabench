@@ -1,4 +1,4 @@
-"""Check package consistency, example scores and handling of JSON null."""
+"""Check package consistency, example scores and handling of Boolean values and JSON null."""
 from pathlib import Path
 from collections import Counter
 import csv
@@ -24,10 +24,24 @@ for submission, expected in [(key, (160,943)), ({'T1-01': key['T1-01']}, (1,3)),
     assert (totals['items_correct'], totals['fields_correct']) == expected
     print(f"{totals['items_correct']}/160 questions, {totals['fields_correct']}/943 fields")
 
-# Replace a correct false with JSON null at each supported nesting level.
+# Booleans are distinct from all other JSON types, including integers 0 and 1.
+for expected in (True, False):
+    assert score.eq(expected, expected, 0)
+    for invalid in (not expected, 0, 1, 2, 0.0, 1.0, "true", "false", "yes", "no",
+                    "supported", "contradicted", "failed", "", None, [], {}):
+        assert not score.eq(invalid, expected, 0)
+        assert not score.eq([invalid], [expected], 0)
+        assert not score.eq({"x": invalid}, {"x": expected}, 0)
+
+# Invalid values must also lose their field weight and full-item credit.
 roles = key['T2-21']['role_ok']
 address = next(k for k, v in roles.items() if v is False)
 for qid, field, value in [
+    ('T3-08', 'victim_present', 'contradicted'),
+    ('T3-19', 'success', 'failed'),
+    ('T4-34', 'adjacent', 2),
+    ('T1-08', 'privilege_event', [0, False, False, False]),
+    ('T2-21', 'role_ok', {**roles, address: "false"}),
     ('T2-39', 'other_role', None),
     ('T1-08', 'privilege_event', [None, False, False, False]),
     ('T2-21', 'role_ok', {**roles, address: None}),

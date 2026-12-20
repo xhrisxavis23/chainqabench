@@ -9,7 +9,7 @@ Submission format — per item, only the fields listed in `answer_fields`:
 
 JSON null receives no credit, including inside arrays and objects.
 Matching rules (the type of the gold value decides):
-    bool        true/false (strings "true", "yes" accepted)
+    bool        exact JSON true or false, including nested values. Strings and numbers receive no credit.
     int         exact (commas and surrounding blanks ignored)
     float       relative tolerance: the field's `tol` in validation_json, else 1e-6
     "0x…"       case-insensitive exact
@@ -95,8 +95,7 @@ def eq(got, want, tol, casefold=True):
     if got is None:
         return False
     if isinstance(want, bool):
-        if isinstance(got, str): got = got.strip().lower() in ("true", "yes")
-        return bool(got) is want
+        return got is want
     if isinstance(want, int):
         try: return int(str(got).replace(",", "").strip()) == want
         except (TypeError, ValueError): return False

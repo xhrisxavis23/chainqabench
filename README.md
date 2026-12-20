@@ -2,7 +2,7 @@
 
 **A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.0.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.0.0) · [Citation](#citation)
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.0](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.0) · [Citation](#citation)
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
@@ -31,6 +31,8 @@ Each task has 40 questions. The 58 computational questions ask for derived value
 
 ## Score predictions
 
+Use v1.1.0 to reproduce the camera-ready scores. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
+
 Use Python 3.10 or later. The [scorer](benchmark/score.py) uses only the standard library. These commands run without downloading the Ethereum snapshot or the release archive.
 
 ```bash
@@ -58,7 +60,7 @@ For your own run, save a JSON object keyed by `qid`. Use the exact field names l
 python3 benchmark/score.py predictions.json -o report.json
 ```
 
-Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Missing fields and JSON `null` values receive no credit. A `null` element in an array or a `null` value in an object makes the entire required field incorrect. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report contains reference answers.
+Read `summary.item_accuracy` for the proportion of questions with **every required field correct** and `summary.field_accuracy` for the proportion of correct fields across all 943 fields. Boolean fields require JSON `true` or `false`, including inside arrays and objects. Quoted strings such as `"false"` and numbers such as `0` and `1` receive no credit for Boolean fields. Missing fields and JSON `null` values receive no credit. A `null` element in an array or a `null` value in an object makes the entire required field incorrect. Inspect `report` for individual comparisons and `unknown_items` for unrecognized IDs. The report contains reference answers.
 
 ## Evidence hierarchy
 
@@ -103,7 +105,7 @@ This offline check tests the installation and item mapping. Recomputing the refe
 
 ## Paper results
 
-The [model comparison](https://xhrisxavis23.github.io/chainqabench/#results) reproduces [Table 6](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf#page=8). Eleven models were evaluated under four conditions. The highest question accuracy was 53.1%.
+The [model comparison](https://xhrisxavis23.github.io/chainqabench/#results) reproduces [Table 6](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf#page=8). Eleven models were evaluated under four conditions. The highest question accuracy was 53.1%. From Raw to +Actions, question accuracy increased for eight models, stayed the same for two and decreased for Gemma4-12B. The mean change was +2.10 percentage points (95% paired bootstrap interval +0.40 to +3.98).
 
 | Condition | Evidence available to the model |
 |---|---|
