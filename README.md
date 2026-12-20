@@ -2,7 +2,7 @@
 
 **A Benchmark for Evidence-Grounded Question Answering over Blockchain Data** · ICLR 2027
 
-[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.3](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.3) · [Citation](#citation)
+[Project page](https://xhrisxavis23.github.io/chainqabench/) · [Paper (PDF)](https://xhrisxavis23.github.io/chainqabench/ChainQABench.pdf) · [Questions (JSONL)](benchmark/questions.jsonl) · [Scoring](#score-predictions) · [Independent verifier](verifier/) · [Evidence hierarchy](#evidence-hierarchy) · [Release v1.1.4](https://github.com/xhrisxavis23/chainqabench/releases/tag/v1.1.4) · [Citation](#citation)
 
 Can a language model reconstruct token flows from Ethereum logs, connect several swaps, and tell when the evidence is insufficient to support a claim? ChainQABench tests these skills on **160 expert-curated questions** with **943 required answer fields**. The questions cover Ethereum mainnet blocks 25,369,414–25,419,597 from June 22 through June 28, 2026 (UTC).
 
@@ -33,7 +33,7 @@ Include `source_dataset` on the line immediately before the question. The [task 
 
 ## Score predictions
 
-Use v1.1.3 to reproduce the camera-ready scores. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
+Use v1.1.4 to reproduce the camera-ready scores. The v1.0.0 source archive uses earlier scoring rules. The questions and reference answers are unchanged.
 
 Use Python 3.10 or later. The [scorer](benchmark/score.py) uses only the standard library. These commands run without downloading the Ethereum snapshot or the release archive.
 
