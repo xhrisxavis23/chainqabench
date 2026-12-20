@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Readers for the released benchmark files.
 
-Task modules use question() and, for T3, the registered data_sources() metadata.
+Task modules use item IDs, question text and, for T3, registered data_sources metadata.
 The runner (verify.py) compares their results with the reference values and answer prose.
 """
 import csv
@@ -12,8 +12,12 @@ import re
 
 from . import config
 
-MACHINE = os.path.join(config.BENCHMARK, "ChainQABench_160_answer_key.csv")
-NATURAL = os.path.join(config.BENCHMARK, "ChainQABench_160_item.csv")   # question / answer / evidence text of every item
+_TAG = "" if config.WEEK == "w26" else f"{config.WEEK_LABEL}_"          # W31: ChainQABench_W31_160_*.csv
+MACHINE = os.path.join(config.BENCHMARK, f"ChainQABench_{_TAG}160_answer_key.csv")
+NATURAL = os.path.join(config.BENCHMARK, f"ChainQABench_{_TAG}160_item.csv")   # question / answer / evidence text of every item
+# W31 only: per-item numbers of the construction evidence (written by the item assembler). The runner — never a task
+# module — adds them to the prose the numeric check reads, because W31 evidence sentences are generated, not written.
+EVIDENCE_VALUES = os.path.join(config.BENCHMARK, f"ChainQABench_{_TAG}160_evidence_values.json")
 
 # Decimal values nested inside object-valued answer fields carry these relative tolerances.
 # validation_json records a tolerance only for top-level decimal fields.
@@ -48,6 +52,17 @@ def answer_text(qid):
     """Answer sentence and evidence sentence (the prose the numeric check reads)."""
     r = _natural()[qid]
     return r["answer"], r["evidence"]
+
+
+@functools.lru_cache(maxsize=None)
+def _evidence_values():
+    return json.load(open(EVIDENCE_VALUES, encoding="utf-8")) if os.path.exists(EVIDENCE_VALUES) else {}
+
+
+def evidence_values(qid):
+    """W31: the construction-evidence numbers of an item as one string (empty for W26, whose prose is hand-written)."""
+    v = _evidence_values().get(qid)
+    return " ".join(str(x) for x in v) if v else ""
 
 
 _DEC = re.compile(r"-?\d+\.\d+(?:[eE][-+]?\d+)?")

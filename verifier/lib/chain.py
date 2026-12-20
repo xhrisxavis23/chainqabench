@@ -12,7 +12,7 @@ from Crypto.Hash import keccak as _keccak
 
 from . import config
 
-FIRST_BLOCK, LAST_BLOCK = 25369414, 25419597
+FIRST_BLOCK, LAST_BLOCK = config.W["first"], config.W["last"]     # W26: 25369414, 25419597 (CHAINQA_WEEK)
 
 
 def _parquet(name):

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Independent verifier for the 160 benchmark items.
 
-    python verify.py --check      # check the installation and item mapping offline
+    python verify.py --check      # check IDs and task functions offline
     python verify.py              # all four tasks  -> reports/verify_report.json
     python verify.py T2 T4        # selected tasks  -> reports/verify_T2_T4.json
     python verify.py -o out.json  # explicit output path
@@ -13,10 +13,12 @@ and returns named values. This runner does not judge the items; it only compares
   2. evidence-field check — non-numeric answer fields (bool, category, address) that the SPEC returns under the same
      name must equal the released answer key;
   3. verdict check — for adjudication items, claim_verdict and label_status derived by the SPEC must equal the key;
-  4. key coverage — how many numbers of the released answer key occur among the recomputed values.
+  4. key coverage — how many numbers of the released answer key occur among the recomputed values;
+  5. numeric-field check (W31 build, 2026-11-12) — numeric answer fields the SPEC returns under the same name must
+     equal the key (W31 runs also read the construction-evidence numbers file as prose for check 1).
 
-An item is `match` when checks 1–3 find no disagreement. Answer fields the SPEC does not derive are reported as
-not derived; they are never counted as agreement.
+An item is `match` when checks 1–3 and 5 find no disagreement. Check 4 reports numeric coverage separately.
+The report lists missing verdicts and non-numeric evidence fields.
 """
 import argparse
 import importlib
@@ -35,7 +37,10 @@ TASKS = ("T1", "T2", "T3", "T4")
 VERIFIER = "chainqa-independent-verifier"
 # Task modules must not touch the answer side of the release.
 FORBIDDEN_IN_TASKS = ("answer_key", "answer_text", "answer_json", "validation_json", "ChainQABench_160_answer_key",
-                      "field_tolerance", "item_tolerance")
+                      "field_tolerance", "item_tolerance",
+                      # W31 build (paperA/50_QA_w31): construction side, case records and template cards are off limits too
+                      "evidence_values", "construction", "cases_t", "00_template_cards", "03_build", "registry_w",
+                      "cards_all", "_answer_key")
 
 
 def load(tasks):
@@ -134,12 +139,50 @@ def evidence_check(key, got):
     """Compare non-numeric answer fields (other than the verdict axes) with SPEC values of the same name.
     Returns (number of such fields, disagreements, fields the SPEC does not derive)."""
     bad, missing, n = [], [], 0
+    both_axes = set(VFIELDS) <= set(key)        # a single verdict axis (T1-11: label_status only) is compared here
     for f, v in key.items():
-        if f in VFIELDS or not _nonnum(v): continue
+        if (f in VFIELDS and both_axes) or not _nonnum(v): continue
         n += 1
         if f not in got: missing.append(f); continue
         if _enorm(got[f]) != _enorm(v): bad.append(f"{f}={got[f]} != key {v}")
     return n, bad, missing
+
+
+def numeric_field_check(key, got, tol):
+    """5 (2026-11-12, W31 build): numeric answer fields that the SPEC returns under the same name must equal the key
+    (relative tolerance tol for decimals). The prose check alone accepts a number found anywhere in the answer/evidence
+    text, so a wrong key value next to a correct evidence value would pass; this closes that gap.
+    Returns (number compared, disagreements). On the W26 release all 273 such fields agree."""
+    def num(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+    def eq(g, v):
+        if isinstance(v, float) or isinstance(g, float):
+            return abs(float(g) - float(v)) <= tol * max(1.0, abs(float(v)))
+        return int(g) == int(v)
+
+    def pairs(g, v, path):
+        """Numeric leaves of v with the matching leaf of g (same list length / same dict keys); else nothing."""
+        if num(v) and num(g):
+            yield path, g, v
+        elif isinstance(v, list) and isinstance(g, (list, tuple)) and len(v) == len(g):
+            for i, (gx, vx) in enumerate(zip(g, v)):
+                yield from pairs(gx, vx, f"{path}[{i}]")
+        elif isinstance(v, dict) and isinstance(g, dict):
+            gk = {str(k).casefold(): x for k, x in g.items()}
+            for k, vx in v.items():
+                if str(k).casefold() in gk:
+                    yield from pairs(gk[str(k).casefold()], vx, f"{path}.{k}")
+
+    n, bad = 0, []
+    for f, v in key.items():
+        if f not in got:
+            continue
+        for path, g, w in pairs(got[f], v, f):
+            n += 1
+            if not eq(g, w):
+                bad.append(f"{path}={g} != key {w}")
+    return n, bad
 
 
 def _values_compared(got):
@@ -148,16 +191,37 @@ def _values_compared(got):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="check item IDs and task functions without reading the snapshot or calling RPC")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check item IDs and task functions without reading the snapshot or calling RPC")
     ap.add_argument("tasks", nargs="*", help="subset of T1 T2 T3 T4 (default: all)")
     ap.add_argument("-o", "--out", help="report path (default: reports/verify_<tasks>.json)")
     ap.add_argument("--require-verdict", action="store_true", help="exit 3 when an adjudication item's verdict is not derived")
     ap.add_argument("--require-evidence", action="store_true", help="exit 4 when a non-numeric answer field is not derived")
+    mode.add_argument("--from-report", help="re-run only the comparisons on the SPEC values recorded in an earlier report "
+                                          "(no recomputation; for runner-side changes)")
     ns = ap.parse_args(sys.argv[1:] if argv is None else argv)
     tasks = tuple(a.upper() for a in ns.tasks) or TASKS
     if set(tasks) - set(TASKS): raise SystemExit(f"tasks must be among {TASKS}: {tasks}")
 
-    SPEC = load(tasks)
+    if ns.from_report:
+        import ast
+        prev = json.load(open(ns.from_report, encoding="utf-8"))
+
+        def _lit(s):
+            if s.startswith("0x"):          # addresses / hashes stay strings (literal_eval would read them as ints)
+                return s
+            try: return ast.literal_eval(s)
+            except Exception: return s
+
+        def _frozen(rec):
+            if rec["status"] in ("error", "no_spec") or rec["computed"] is None:
+                def f(): raise RuntimeError(f"recorded status {rec['status']}: {rec['missing']}")
+                return f
+            vals = {k: _lit(v) for k, v in rec["computed"].items()}
+            return lambda: vals
+        SPEC = {r["qid"]: _frozen(r) for r in prev["report"] if r["qid"][:2] in tasks}
+    else:
+        SPEC = load(tasks)
     KEY = release.answer_key()
     qids = release.item_ids(tasks)
     if ns.check:
@@ -173,7 +237,7 @@ def main(argv=None):
         print("Offline check passed. No reference values were recomputed.")
         return 0
 
-    rep = []; nm = nx = ns_ = 0; nkv = nkt = 0; nkc = []; nvq = nvok = 0; nvmiss = []; nen = 0; nemiss = []; empty = []
+    rep = []; nm = nx = ns_ = 0; nkv = nkt = 0; nkc = []; nvq = nvok = 0; nvmiss = []; nen = 0; nemiss = []; empty = []; nnf = 0
     for qid in qids:
         if qid not in SPEC:
             rep.append(dict(qid=qid, status="no_spec", computed=None, missing=[])); ns_ += 1; continue
@@ -182,10 +246,12 @@ def main(argv=None):
         except Exception as e:
             rep.append(dict(qid=qid, status="error", computed=None, missing=[f"{type(e).__name__}: {e}"])); nx += 1; continue
         answer, evidence = release.answer_text(qid)
-        have = toks(answer) | toks(evidence)
+        have = toks(answer) | toks(evidence) | toks(release.evidence_values(qid))
         miss = [f"{k}={v}" for k, v in got.items()
                 if isinstance(v, (int, float)) and not isinstance(v, bool) and not (fmt(v) & have)]
         key = KEY.get(qid, {})
+        nf_, nb_ = numeric_field_check(key, got, release.item_tolerance(qid))
+        miss += nb_; nnf += nf_
         en_, eb_, em_ = evidence_check(key, got)
         nen += en_; miss += eb_; nemiss += [f"{qid}.{x}" for x in em_]
         vc = verdict_check(key, got)
@@ -209,7 +275,7 @@ def main(argv=None):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     json.dump(dict(verifier=VERIFIER, tasks=list(tasks), n=len(qids), match=nm, mismatch=nx, no_spec=ns_,
                    verdict_questions=nvq, verdict_derived_match=nvok, verdict_not_derived=nvmiss,
-                   evidence_fields=nen, evidence_not_derived=nemiss,
+                   evidence_fields=nen, evidence_not_derived=nemiss, numeric_fields_compared=nnf,
                    items_without_recomputed_values=empty,
                    key_numeric=nkt, key_verified=nkv, key_conflict=nkc, report=rep),
               open(out, "w"), ensure_ascii=False, indent=1)
@@ -219,6 +285,7 @@ def main(argv=None):
     print(f"verdicts: {nvq} adjudication items · derived and equal {nvok} · not derived {len(nvmiss)}"
           + (f" {nvmiss}" if nvmiss else ""))
     print(f"evidence fields: {nen} non-numeric answer fields · derived {nen - len(nemiss)} · not derived {len(nemiss)}")
+    print(f"numeric fields compared by name with the key: {nnf}")
     if empty:
         print(f"items with nothing recomputed (rule-only): {empty}")
     print(f"-> {os.path.relpath(out, HERE)}")

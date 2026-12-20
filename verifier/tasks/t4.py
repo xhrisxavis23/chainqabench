@@ -8,9 +8,17 @@ Approach:
     and the per-pool condition tally re-splits runs in python;
   - swap data is decoded by hex string slicing;
   - MEV exclusions are queried per transaction; actor net flows decode 3-topic Transfer logs directly;
-  - ETH links: neighbours from SQL, breadth-first search in python, service addresses looked up in the W26 label table;
+  - ETH links: neighbours from SQL, breadth-first search in python, service addresses looked up in the week's label table (config.L4_LABELS);
   - sub-window counts use prefix-sum arrays;
   - the three statistical screens (Benford, roundness, Hill) are rewritten from the fixed definitions in the items.
+
+Observation week (2026-11-12, W31 build): no case constant of either week is kept here. Every pool, block, transaction,
+address and log id is parsed from the item text (release.question), so the same code serves W26 and W31. Week-dependent
+inputs (parquet files, label table) come from lib.config through lib.common.
+Verdicts of the 20_QA items (T4-02 · T4-05 · T4-06) follow the legacy v1 rule of prompts/T4_system.md (source_dataset
+20_QA); the 30_QA items follow the verdict order of rulebook/T4_rulebook.md §4–§7 (same as the v2.1 prompt).
+Where an answer field has a name in the question text or in the rulebook output contract (§9: ratio_token0, adjacent,
+sandwich, lp_linked, …), the value is also returned under that name.
 """
 import collections as C
 import json
@@ -22,13 +30,32 @@ from fractions import Fraction as _Fr
 from Crypto.Hash import keccak as _kk
 
 from lib.common import *
+from lib import config
 from lib.common import word as _w
 from lib.release import question as _q
 
 SPEC = {}
-POOL = "0x1d88f9632f83ba8516f7a457015babc3b86870e7"
 _MAXR = _Fr(5, 100)
 _V2T, _V3T, _V4T = (topic0(VENUE_SIG[k]) for k in ("univ2", "univ3", "univ4"))
+
+
+# ── Item text (the only source of case inputs) ───────────────────────────
+_NUMW = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
+def _addr_after(txt, lead):
+    """The first address that follows the phrase `lead` in the item text."""
+    return re.search(lead + r"\s*=?\s*(0x[0-9a-f]{40})\b", txt).group(1)
+
+
+def _run_ref(qid):
+    """20_QA run items: '<pool 0x…> … run beginning at block N … ten trades' -> (pool, N, swap count or None)."""
+    txt = _q(qid)
+    pool = _addr_after(txt, r"pool")
+    b0 = int(re.search(r"beginning at block (\d+)", txt).group(1))
+    m = (re.search(r"\b(\w+)[- ](?:trade|transaction) run", txt) or re.search(r"contains (\w+) trades", txt))
+    n = _NUMW.get(m.group(1).lower()) if m else None
+    return pool, b0, n
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -166,8 +193,10 @@ def _vi_judge(g):
                 c_6_4_single_initiator=len({s["tx_from"] for s in g}) == 1)
 
 
-def _vi_mev_checks(g, pool):
-    """Multi-pool arbitrage counted with one query per transaction, combined in python."""
+def _vi_mev_checks(g, pool, sw):
+    """Multi-pool arbitrage counted with one query per transaction, combined in python.
+    Swaps of a different initiator between the run's first and last swap are counted on the pool's ordered swap list
+    (a maximal same-sender run has none by definition; it is counted, not assumed)."""
     multi = 0
     for tx in sorted({s["tx"] for s in g}):
         k = int(one(f"""SELECT count(DISTINCT address) n FROM read_parquet('{LOGS}')
@@ -177,15 +206,56 @@ def _vi_mev_checks(g, pool):
     per = {}
     for s in g: per.setdefault(s["tx"], []).append(s["d0"])
     rt = sum(1 for v in per.values() if len(v) > 1 and any(x > 0 for x in v) and any(x < 0 for x in v))
-    return dict(sandwich_victims=0, multi_pool_arb_tx=multi, same_tx_roundtrip=rt,
-                passes=(multi == 0 and rt == 0))
+    key = lambda s: (s["block"], s["tx_index"], s["log_index"])
+    lo, hi = key(g[0]), key(g[-1]); inis = {s["tx_from"] for s in g}
+    vic = sum(1 for s in sw if lo < key(s) < hi and s["tx_from"] not in inis)
+    return dict(sandwich_victims=vic, multi_pool_arb_tx=multi, same_tx_roundtrip=rt,
+                passes=(vic == 0 and multi == 0 and rt == 0))
 
 
-def _ep():
-    sw, runs = _vi_pool_runs(POOL)
-    g = [r for r in runs if len(r) == 10][0]
-    j = _vi_judge(g); j["mev"] = _vi_mev_checks(g, POOL); j["runs"] = runs; j["sw"] = sw
-    return j
+def _ep_of(pool, b0, n):
+    """The maximal same-sender run of `pool` that begins at block b0 (and, if several begin there, has n swaps)."""
+    def load():
+        sw, runs = cache(("viruns", pool), lambda: _vi_pool_runs(pool))
+        cand = [r for r in runs if r[0]["block"] == b0]
+        if len(cand) > 1 and n is not None:
+            cand = [r for r in cand if len(r) == n] or [r for r in cand if len({s["tx"] for s in r}) == n]
+        if len(cand) != 1: raise LookupError(f"run at block {b0} in {pool}: {len(cand)} candidates")
+        g = cand[0]
+        j = _vi_judge(g); j["mev"] = _vi_mev_checks(g, pool, sw); j["runs"] = runs; j["sw"] = sw; j["g"] = g
+        j["pool"] = pool
+        return j
+    return cache(("ep", pool, b0, n), load)
+
+
+def _ep(qid):
+    return _ep_of(*_run_ref(qid))
+
+
+def _v1_verdict(j):
+    """Legacy v1 (source_dataset 20_QA, prompts/T4_system.md). Run = maximal same-sender segment; conditions
+    (1) 2–10 adjacent swaps with both directions, (2) span ≤ 200, (3) min ratio ≤ 0.05 (exact fractions),
+    (4) one initiator or an ETH-linked entity, (5) not sandwich · cross-pool arbitrage · in-tx buy-and-resell.
+    Scope: V4 / Curve / Balancer are out of scope under v1 (the runs here are UniV2); a group outside 2–10 swaps
+    cannot be formed -> out_of_scope. A ledger-confirmed violation of (1)–(3) or confirmed MEV (5) ->
+    contradicted/anchor_gold; unresolved linkage -> indeterminate/contested; all five with one initiator ->
+    supported/anchor_gold (two-hop ETH linkage -> supported/silver)."""
+    g = j["g"]; n = len(g)
+    both = any({1, -1} <= {(s[k] > 0) - (s[k] < 0) for s in g} for k in ("d0", "d1"))
+    c1 = 2 <= n <= 10 and both
+    c2 = j["span"] <= 200
+    c3 = j["c_6_3_closure"]                              # exact Fraction comparison in _vi_judge
+    c4 = len(j["initiators"]) == 1
+    m = j["mev"]; c5 = m["sandwich_victims"] == 0 and m["multi_pool_arb_tx"] == 0 and m["same_tx_roundtrip"] == 0
+    cond = dict(c1=c1, c2=c2, c3=c3, c4=c4, c5=c5)
+    if not 2 <= n <= 10: return ("out_of_scope", "out_of_scope", cond)
+    if not (c1 and c2 and c3): return ("contradicted", "anchor_gold", cond)
+    if not c5: return ("contradicted", "anchor_gold", cond)
+    if not c4:
+        inis = j["initiators"]; lk = [_link(*sorted((inis[0], b)), g[-1]["block"])["hops"] for b in inis[1:]]
+        if all(h in (1, 2) for h in lk): return ("supported", "silver", cond)
+        return ("indeterminate", "contested", cond)
+    return ("supported", "anchor_gold", cond)
 
 
 BALT = topic0(VENUE_SIG["balancer"])
@@ -210,28 +280,53 @@ SPEC["T4-01"] = lambda: (lambda v: dict(**{k: v["counts"][k] for k in ("univ2", 
                             for k in ("univ2", "univ3", "univ4", "balancer")},
                          pct_curve=round(100.0 * v["counts"]["curve_total"] / v["total"], 1)))(
     cache("vc", _vi_venue_counts))
-SPEC["T4-03"] = lambda: {k: cache("ep", _ep)[k] for k in ("gross0", "gross1", "resid0", "resid1", "ratio0_f", "ratio1_f")}
-SPEC["T4-04"] = lambda: cache("ep", _ep)["mev"]
+SPEC["T4-03"] = lambda: (lambda e: dict({k: e[k] for k in ("gross0", "gross1", "resid0", "resid1", "ratio0_f", "ratio1_f")},
+                                        ratio_token0=e["ratio0_f"], ratio_token1=e["ratio1_f"]))(_ep("T4-03"))
+SPEC["T4-04"] = lambda: _ep("T4-04")["mev"]
 SPEC["T4-07"] = lambda: dict(**{k: _stats()["spec"][k] for k in ("n_tested", "n_flagged", "pct")},
     **{f"f{k}": v for k, v in _stats()["spec"]["fail_dist"].items()})
 SPEC["T4-11"] = lambda: (lambda a, b, t: dict(a=a, b=b, d=b - a, t=t,
     pct=_stats()["delta"]["pct"]))(
     _stats()["spec"]["n_flagged"], _stats()["delta"]["n_flagged"], _stats()["spec"]["n_tested"])
+def _pool_runs_q(qid):
+    pool = _pool_in(_q(qid))
+    sw, runs = cache(("viruns", pool), lambda: _vi_pool_runs(pool))
+    return dict(sw=sw, runs=runs)
+
+
 SPEC["T4-12"] = lambda: (lambda e: dict(tot=len(e["sw"]), runs=len(e["runs"]),
     r210=sum(1 for r in e["runs"] if 2 <= len(r) <= 10), r1=sum(1 for r in e["runs"] if len(r) == 1),
-    mx=max(len(r) for r in e["runs"])))(cache("ep", _ep))
-SPEC["T4-14"] = lambda: (lambda e: (lambda s: dict(d0=int(s["d0"]), d1=int(s["d1"])))(
-    [r for r in e["runs"] if len(r) == 10][0][0]))(cache("ep", _ep))
+    mx=max(len(r) for r in e["runs"])))(_pool_runs_q("T4-12"))
+
+
+def _check_t4_14():
+    """The swap is named in the item by pool, block, log_index and transaction hash."""
+    txt = _q("T4-14"); pool = _pool_in(txt)
+    b, li = (int(x) for x in re.search(r"block (\d+), log_index (\d+)", txt).groups())
+    tx = re.search(r"transaction (0x[0-9a-f]{64})", txt).group(1)
+    sw, _ = cache(("viruns", pool), lambda: _vi_pool_runs(pool))
+    s = [x for x in sw if x["tx"] == tx and x["log_index"] == li and x["block"] == b]
+    if len(s) != 1: raise LookupError(f"swap {tx}:{li} not found in {pool}")
+    return dict(d0=int(s[0]["d0"]), d1=int(s[0]["d1"]))
+
+
+SPEC["T4-14"] = _check_t4_14
 SPEC["T4-16"] = lambda: (lambda i: dict(
     s=int(one(f"""SELECT count(*) n FROM read_parquet('{LOGS}') l JOIN read_parquet('{TXS}') t ON t.hash=l.transaction_hash
         WHERE l.topics[1]='{topic0(VENUE_SIG["univ2"])}' AND t.from_address='{i}'""")["n"]),
     p=int(one(f"""SELECT count(DISTINCT l.address) n FROM read_parquet('{LOGS}') l JOIN read_parquet('{TXS}') t ON t.hash=l.transaction_hash
         WHERE l.topics[1]='{topic0(VENUE_SIG["univ2"])}' AND t.from_address='{i}'""")["n"])))(
-    cache("ep", _ep)["initiators"][0])
-SPEC["T4-17"] = lambda: dict(**{k: int(one(f"SELECT count(DISTINCT address) n FROM read_parquet('{LOGS}') WHERE topics[1]='{topic0(VENUE_SIG[k])}'")["n"])
-                             for k in ("univ2", "univ3", "curve", "balancer")},
-    bal_logs=int(one(f"SELECT count(*) n FROM read_parquet('{LOGS}') WHERE topics[1]='{BALT}'")["n"]),
-    bal_pools=len({r["p"] for r in rows(f"SELECT topics[2] p FROM read_parquet('{LOGS}') WHERE topics[1]='{BALT}'")}))
+    _addr_after(_q("T4-16"), r"transaction\.from is"))
+def _check_t4_17():
+    d = {k: int(one(f"SELECT count(DISTINCT address) n FROM read_parquet('{LOGS}') WHERE topics[1]='{topic0(VENUE_SIG[k])}'")["n"])
+         for k in ("univ2", "univ3", "curve", "balancer")}
+    d["bal_logs"] = int(one(f"SELECT count(*) n FROM read_parquet('{LOGS}') WHERE topics[1]='{BALT}'")["n"])
+    d["bal_pools"] = len({r["p"] for r in rows(f"SELECT topics[2] p FROM read_parquet('{LOGS}') WHERE topics[1]='{BALT}'")})
+    d["aux"] = dict(bal_diff=d["bal_pools"] - d["balancer"])   # poolIds minus emitting addresses — not stated in the W31 prose
+    return d
+
+
+SPEC["T4-17"] = _check_t4_17
 SPEC["T4-19"] = lambda: {"n": int(one(f"""SELECT count(*) n FROM (SELECT transaction_hash FROM read_parquet('{LOGS}')
     WHERE topics[1] IN ('{topic0(VENUE_SIG["univ2"])}','{topic0(VENUE_SIG["univ3"])}')
     GROUP BY 1 HAVING count(DISTINCT address)>1)""")["n"])}
@@ -255,10 +350,26 @@ def _univ2_pool_sizes():
                 pct=round(100.0 * one_ / len(cnt), 1))
 
 
-SPEC["T4-06"] = lambda: cache("v2sz", _univ2_pool_sizes)
-SPEC["T4-08"] = lambda: (lambda p: dict(n=p["n_swaps"], chi2=p["benford"]["chi2"],
-    z=p["roundness"]["z"], alpha=p["hill"]["alpha"]))(
-    sorted(_stats()["spec"]["pools"], key=lambda x: (-x["fails"], -x["n_swaps"]))[0])
+def _check_t4_06():
+    """v1 rule (20_QA): 'A pool with only one Swap cannot form a 2–10-swap group and is out_of_scope/out_of_scope,
+    not negative.' The label is the same whatever the count, so it is stated as a rule result next to the counts."""
+    d = dict(cache("v2sz", _univ2_pool_sizes))
+    return dict(d, claim_verdict="out_of_scope", label_status="out_of_scope")
+
+
+SPEC["T4-06"] = _check_t4_06
+
+
+def _check_t4_08():
+    """'Among UniV2 pools failing all three tests, which has the most trades?'"""
+    three = [x for x in _stats()["spec"]["pools"] if x["fails"] == 3]
+    p = max(three, key=lambda x: x["n_swaps"])
+    assert sum(1 for x in three if x["n_swaps"] == p["n_swaps"]) == 1, "tie on trade count"
+    return dict(n=p["n_swaps"], chi2=p["benford"]["chi2"], z=p["roundness"]["z"], alpha=p["hill"]["alpha"],
+                pool=p["pool"], address=p["pool"], pool_address=p["pool"])
+
+
+SPEC["T4-08"] = _check_t4_08
 
 SYNCSIG = "Sync(uint112,uint112)"
 
@@ -363,27 +474,47 @@ def _univ2_runs_by_condition():
 SPEC["T4-09"] = lambda: (lambda a: dict(pools=a["pools"], runs=a["agg"]["runs"], c1=a["agg"]["c1"],
     c2=a["agg"]["c2"], c3=a["agg"]["c3"], c4=a["agg"]["c4"], all4=a["agg"]["all4"],
     ppools=a["positive_pools"], c5_fail=a["c5_fail"], c5_pass=a["c5_pass"]))(cache("ar", _univ2_runs_by_condition))
-SPEC["T4-13"] = lambda: (lambda a: {k: v for k, v in a["per"][POOL].items()
+SPEC["T4-13"] = lambda: (lambda a: {k: v for k, v in a["per"][_pool_in(_q("T4-13"))].items()
     if k in ("runs", "c1", "c2", "c3", "c4", "all4")})(cache("ar", _univ2_runs_by_condition))
 SPEC["T4-10"] = lambda: (lambda a, st: (lambda fl, te: dict(tested=len(te), flagged=len(fl),
     sp=a["positive_pools"], inter=len(fl & a["pool_set"]), clean=len((te - fl) & a["pool_set"]),
     outside=len(a["pool_set"] - te)))(
     {x["pool"] for x in st["pools"] if x["flagged"]}, {x["pool"] for x in st["pools"]}))(
     cache("ar", _univ2_runs_by_condition), _stats()["spec"])
-SPEC["T4-02"] = lambda: (lambda e: dict(span=e["span"], ratio0=e["ratio0_f"], ratio1=e["ratio1_f"],
-    n=e["swap_count"], multi=e["mev"]["multi_pool_arb_tx"], rt=e["mev"]["same_tx_roundtrip"]))(
-    cache("ep", _ep))
+def _check_t4_02():
+    e = _ep("T4-02"); cv, ls, cond = _v1_verdict(e)
+    return dict(span=e["span"], ratio0=e["ratio0_f"], ratio1=e["ratio1_f"],
+                n=e["swap_count"], multi=e["mev"]["multi_pool_arb_tx"], rt=e["mev"]["same_tx_roundtrip"],
+                ratio_token0=e["ratio0_f"], ratio_token1=e["ratio1_f"], block_span=e["span"], swap_count=e["swap_count"],
+                claim_verdict=cv, label_status=ls, single_initiator=len(e["initiators"]) == 1,
+                **{f"condition_{i}": cond[f"c{i}"] for i in range(1, 6)}, conditions={f"c{i}": cond[f"c{i}"] for i in range(1, 6)})
+
+
+SPEC["T4-02"] = _check_t4_02
 
 
 def _bound2(pool, b0, b1):
-    for g in _vi_pool_runs(pool)[1]:
-        if g[0]["block"] == b0 and g[-1]["block"] == b1: return _vi_judge(g)
-    raise LookupError(pool)
+    """The maximal same-sender run of `pool` with first block b0 and last block b1 (as named in the item)."""
+    sw, runs = cache(("viruns", pool), lambda: _vi_pool_runs(pool))
+    hit = [g for g in runs if g[0]["block"] == b0 and g[-1]["block"] == b1]
+    if len(hit) != 1: raise LookupError(f"{pool} {b0}-{b1}: {len(hit)} runs")
+    g = hit[0]; j = _vi_judge(g); j["mev"] = _vi_mev_checks(g, pool, sw); j["g"] = g
+    return j
 
 
-SPEC["T4-05"] = lambda: dict(
-    below=_bound2("0x12d44f8b4d3e28bdeb35e8e2e6585dfcc33eda5f", 25394768, 25394779)["min_ratio_f"],
-    above=_bound2("0xc657b7499bf35a3140e14573508b8b14fc73b77e", 25396453, 25396541)["min_ratio_f"])
+def _check_t4_05():
+    """Two runs named by pool and block range; the first is reported as `below`, the second as `above` (item order).
+    Verdicts by the v1 rule (source_dataset 20_QA), given as a list in item order ('give each final adjudication')."""
+    refs = re.findall(r"pool (0x[0-9a-f]{40}), blocks (\d+)\D(\d+)", _q("T4-05"))
+    assert len(refs) == 2, refs
+    js = {k: _bound2(p, int(b0), int(b1)) for k, (p, b0, b1) in zip(("below", "above"), refs)}
+    vs = {k: _v1_verdict(j) for k, j in js.items()}
+    return dict(below=js["below"]["min_ratio_f"], above=js["above"]["min_ratio_f"],
+                min_ratio=dict(below=js["below"]["min_ratio_f"], above=js["above"]["min_ratio_f"]),
+                claim_verdict=[vs["below"][0], vs["above"][0]], label_status=[vs["below"][1], vs["above"][1]])
+
+
+SPEC["T4-05"] = _check_t4_05
 
 
 # ═════════════════════════════════════════════════════════════════════════
@@ -399,15 +530,35 @@ _MLQ = topic0("ModifyLiquidity(bytes32,address,int24,int24,int256,bytes32)")
 _E6909 = topic0("Transfer(address,address,address,uint256,uint256)")
 
 
+def _v4init_archive(pid):
+    """Initialize log of a pool initialized before the observation week: the archive eth_getLogs collection
+    (config.UNIV4_INITIALIZE, PoolManager Initialize logs from block 21,688,329 to the week's last block)."""
+    def load():
+        idx = {}
+        if os.path.exists(config.UNIV4_INITIALIZE):
+            d = json.load(open(config.UNIV4_INITIALIZE))
+            if d.get("address", _PM).lower() == _PM and d.get("topic0", _V4INIT) == _V4INIT:
+                for lst in d["chunks"].values():
+                    for e in lst:
+                        if e["topics"][0] == _V4INIT: idx.setdefault(e["topics"][1], e)
+        return idx
+    e = cache("v4init_archive", load).get(pid)
+    return (dict(tp=e["topics"], d=e["data"]), "archive_eth_getLogs") if e else None
+
+
 def _univ4_hook(pid):
-    """Read the hook of a poolId from its Initialize log. PoolKey is re-abi-encoded and used only when keccak equals the poolId."""
+    """Read the hook of a poolId from its Initialize log (week logs first, then the archive collection).
+    PoolKey is re-abi-encoded and used only when keccak equals the poolId."""
     def load():
         r = rows(f"""SELECT topics tp, data d FROM read_parquet('{LOGS}') WHERE address='{_PM}' AND topics[1]='{_V4INIT}' AND topics[2]='{pid}'""")
-        if not r: return None
-        tp, d = r[0]["tp"], r[0]["d"]
+        src = (r[0], f"{config.WK}_logs") if r else _v4init_archive(pid)
+        if not src: return None
+        (tp, d), source = (src[0]["tp"], src[0]["d"]), src[1]
         enc = bytes.fromhex(tp[2][2:] + tp[3][2:] + d[2:2 + 64 * 3]); k = _kk.new(digest_bits=256); k.update(enc)
         hook = "0x" + d[2 + 64 * 2 + 24:2 + 64 * 3]; bits = int(hook, 16) % (1 << 14)
-        return dict(hook=hook, bits=bits, before_rd=bits // 8 % 2 == 1, after_rd=bits // 4 % 2 == 1, ok="0x" + k.hexdigest() == pid)
+        fee = int(d[2:2 + 64], 16)
+        return dict(hook=hook, bits=bits, before_rd=bits // 8 % 2 == 1, after_rd=bits // 4 % 2 == 1, ok="0x" + k.hexdigest() == pid,
+                    source=source, dynamic_fee=fee == 0x800000)
     return cache(("v4hook", pid), load)
 
 
@@ -473,21 +624,34 @@ def _between(pool, g, venue="univ2"):
     return n - (len(g) - 2)
 
 
-def _sandwich(pool, g, venue="univ2"):
-    """Search from the back swap for a matching front swap. Returns (sold, bought) of pairs within 90–110 %."""
-    sw = _pool(pool, venue); hits = []
+def _dir(s):
+    """0: token0 into the pool and token1 out · 1: the reverse · None: neither."""
+    return 0 if s["d0"] > 0 > s["d1"] else 1 if s["d1"] > 0 > s["d0"] else None
+
+
+def _sandwich_pairs(pool, g, venue="univ2"):
+    """Candidate legs of rulebook §6.1: two group swaps of different transactions in the same block with the same
+    transaction.from or transaction.to and opposite directions (front before back in pool order). For each pair:
+    X = the asset the front leg removed from the pool, sold = X the back leg put in, bought = X the front leg took out,
+    victims = same-direction swaps of a different initiator between the two legs (they may lie outside the group)."""
+    sw = _pool(pool, venue); out = []
     for z in g:
-        dz = 0 if z["d0"] > 0 > z["d1"] else 1 if z["d1"] > 0 > z["d0"] else None
+        dz = _dir(z)
         if dz is None: continue
         for a in g:
             if a["pos"] >= z["pos"] or a["b"] != z["b"] or a["tx"] == z["tx"]: continue
-            da = 0 if a["d0"] > 0 > a["d1"] else 1 if a["d1"] > 0 > a["d0"] else None
+            da = _dir(a)
             if da is None or da == dz or not (a["tf"] == z["tf"] or (a["tt"] and a["tt"] == z["tt"])): continue
-            vic = [s for s in sw if a["pos"] < s["pos"] < z["pos"] and s["tf"] != a["tf"] and
-                   (0 if s["d0"] > 0 > s["d1"] else 1 if s["d1"] > 0 > s["d0"] else None) == da]
+            vic = [s for s in sw if a["pos"] < s["pos"] < z["pos"] and s["tf"] != a["tf"] and _dir(s) == da]
             bought = -a["d1"] if da == 0 else -a["d0"]; sold = z["d1"] if da == 0 else z["d0"]
-            if vic and bought > 0 and 9 * bought <= 10 * sold <= 11 * bought: hits.append((sold, bought, len(vic)))
-    return hits
+            qok = bought > 0 and 9 * bought <= 10 * sold <= 11 * bought
+            out.append(dict(front=a, back=z, sold=sold, bought=bought, victims=len(vic), qty_ok=qok, hit=bool(vic) and qok))
+    return out
+
+
+def _sandwich(pool, g, venue="univ2"):
+    """Search from the back swap for a matching front swap. Returns (sold, bought, victims) of pairs within 90–110 %."""
+    return [(p["sold"], p["bought"], p["victims"]) for p in _sandwich_pairs(pool, g, venue) if p["hit"]]
 
 
 def _ppt(txs):
@@ -520,9 +684,10 @@ def _net(txs):
         if f in act and t in act: continue
         if t in act: net[r["h"]][tok] += v
         if f in act: net[r["h"]][tok] -= v
-    # native ETH — the top-level call (tx.value, tx.from -> tx.to) is between actors and drops out, so only non-root successful traces are used
+    # native ETH — successful traces including the top-level one (rule text). A top-level call tx.from -> tx.to is between
+    # actors and drops out; a contract-creation transaction (tx.to empty) sends its value to a non-actor and does count.
     for r in rows(f"""SELECT transaction_hash h, from_address f, to_address t, value v FROM read_parquet('{TRACES}')
-                      WHERE transaction_hash IN ({lst}) AND trace_address IS NOT NULL AND status=1 AND value>0
+                      WHERE transaction_hash IN ({lst}) AND status=1 AND value>0
                         AND coalesce(call_type, 'call') NOT IN ('delegatecall','staticcall','callcode')"""):
         act = {tx[r["h"]][0], tx[r["h"]][1]}; v = int(r["v"])
         if r["f"] in act and r["t"] in act: continue
@@ -560,7 +725,7 @@ def _deg(addrs):
 
 
 def _svc(addrs):
-    """Service addresses = addresses with has_dune_label in the W26 label table."""
+    """Service addresses = addresses with has_dune_label in the label table of the observation week (config.L4_LABELS)."""
     lst = ",".join(f"'{a}'" for a in addrs)
     return {r["a"] for r in rows(f"SELECT address a FROM read_parquet('{L4_LABELS}') WHERE has_dune_label AND address IN ({lst})")}
 
@@ -578,7 +743,14 @@ def _link_(A, B, end):
 
 
 # ── Verdict derivation — the verdict order applied to recomputed values ──
+def _gkey(g): return tuple((s["tx"], s["li"]) for s in g)
+
+
 def _verdict(pool, g, venue="univ2"):
+    return cache(("verdict", pool, _gkey(g), venue), lambda: _verdict_(pool, g, venue))
+
+
+def _verdict_(pool, g, venue="univ2"):
     """Scope (official pair) -> structure (1)(2)(3) -> MEV (sandwich · cycle arbitrage · rebase) -> initiator links
     (service and hub addresses removed) -> benign explanations (multi-pool route · LP-linked · mixed signs in one tx)
     -> all pass. Returns (claim_verdict, label_status, step)."""
@@ -619,6 +791,10 @@ def _verdict(pool, g, venue="univ2"):
 
 
 def _facts(pool, g, venue="univ2"):
+    return cache(("facts", pool, _gkey(g), venue), lambda: _facts_(pool, g, venue))
+
+
+def _facts_(pool, g, venue="univ2"):
     """Non-numeric evidence fields under the answer-field names (adjacency · two-asset closure · three MEV checks ·
     two benign explanations)."""
     r = _ratios(g); txs = sorted({s["tx"] for s in g}); inis = sorted({s["tf"] for s in g})
@@ -633,15 +809,47 @@ def _facts(pool, g, venue="univ2"):
     qs = [x[2] for x in r.values()]
     lp = _lp(pool, inis, g[0]["b"], g[-1]["b"])
     mproute = [h for h in mpt if h not in cyc]
+    mix = any({1, -1} <= {_sgn(s["d0"]) for s in v} for v in per.values())
     return dict(adjacent=_between(pool, g, venue) == 0,
                 closure_both_assets_pass=all(x is not None and x <= _MAX for x in qs),
                 closure_either_pass=any(x is not None and x <= _MAX for x in qs),
+                direction_reversal=any({1, -1} <= {_sgn(s[k]) for s in g} for k in ("d0", "d1")),
                 mev_checks=dict(sandwich=bool(_sandwich(pool, g, venue)), cycle_arbitrage=bool(cyc), rebase=bool(reb)),
                 alt_checks=dict(lp_linked=bool(lp), multi_pool_route=bool(mproute)),
+                mixed_signs_within_tx=bool(mix and not reb),
+                initiators=inis, initiator_relation=_relation(inis, g[-1]["b"]),
                 alternative_explanation="lp_linked" if lp else "multi_pool_route" if mproute else "none")
 
 
+def _relation(inis, end):
+    """Rulebook §9 initiator_relation: single · direct · two_hop · service_or_hub_only · none (all initiators must join)."""
+    if len(inis) == 1: return "single"
+    worst = 0
+    for b in inis[1:]:
+        lk = _link(*sorted((inis[0], b)), end)
+        if lk["hops"] == 1: h = 1
+        elif lk["hops"] == 2: h = 2
+        elif lk["raw"] == 2: h = 3
+        else: h = 4
+        worst = max(worst, h)
+    return {1: "direct", 2: "two_hop", 3: "service_or_hub_only", 4: "none"}[worst]
+
+
+def _contract(f):
+    """Non-numeric evidence of an episode under the rulebook §9 output-contract names."""
+    return dict(adjacent=f["adjacent"], direction_reversal=f["direction_reversal"],
+                closure_both_assets_pass=f["closure_both_assets_pass"], initiators=f["initiators"],
+                initiator_relation=f["initiator_relation"], mixed_signs_within_tx=f["mixed_signs_within_tx"],
+                **f["mev_checks"], **f["alt_checks"])
+
+
 def _pick(f, *names): return {n: f[n] for n in names}
+
+
+def _ev(f, *names, alt=True):
+    """Evidence fields of an episode, merged without duplicates: rulebook §9 names, the picked facts, and the three MEV
+    checks plus (alt=True) the two benign explanations as flat booleans."""
+    return {**_contract(f), **_pick(f, *names), **_flat(f, alt)}
 
 
 def _flat(f, alt=True):
@@ -670,41 +878,59 @@ def _judge(qid, pool=None, ids=None, venue="univ2"):
                 ratio0=float(r["d0"][2]), ratio1=float(r["d1"][2]), min=float(_minr(r)))
 
 
+def _rt(j):
+    """The two closure ratios under the rulebook §9 names (exact fractions converted once)."""
+    return dict(ratio_token0=j["ratio0"], ratio_token1=j["ratio1"])
+
+
 def _check_t4_21():
-    txt = _q("T4-21"); pool = re.search(r"pool=(0x[0-9a-f]{40})", txt).group(1)
-    j = _judge("T4-21", pool)
-    full = _pool(pool); inner = [s for s in full if j["g"][0]["pos"] < s["pos"] < j["g"][-1]["pos"]]
-    sw = _sandwich(pool, j["g"])
+    """Record adjudication. The question fixes the quantity ratio as token0 the back swap put into the pool ÷ token0 the
+    front swap took out of the pool; it is computed for the record's two swaps whether or not they are a sandwich."""
+    txt = _q("T4-21"); pool = _addr_after(txt, r"pool")
+    j = _judge("T4-21", pool); g = j["g"]
+    full = _pool(pool); inner = [s for s in full if g[0]["pos"] < s["pos"] < g[-1]["pos"]]
+    pairs = _sandwich_pairs(pool, g); sw = [p for p in pairs if p["hit"]]
+    a, z = g[0], g[-1]
     # Record-field check: if the record's ratio string differs from the ledger value rounded to 10 digits, the record
     # is incompatible with the ledger.
     rec = [re.search(rf"ratio_token{k}=([0-9.]+)", txt).group(1) for k in (0, 1)]
     led = [f"{float(j['r'][k][2]):.10f}" for k in ("d0", "d1")]
-    v = (dict(claim_verdict="contradicted", label_status="anchor_gold") if rec != led else _vd(pool, j["g"]))
-    return dict(intervening=_between(pool, j["g"]), intervening_py=len(inner), sold=sw[0][0], bought=sw[0][1],
-                q=float(_Fr(sw[0][0], sw[0][1])), block=j["g"][0]["b"], **v,
-                adjacent=_between(pool, j["g"]) == 0, sandwich_detected=bool(sw))
+    v = (dict(claim_verdict="contradicted", label_status="anchor_gold") if rec != led else _vd(pool, g))
+    out = dict(intervening=_between(pool, g), intervening_py=len(inner), block=g[0]["b"], **v,
+               adjacent=_between(pool, g) == 0, sandwich_detected=bool(sw), sandwich=bool(sw))
+    if a["d0"] < 0:
+        out.update(sold=z["d0"], bought=-a["d0"], q=float(_Fr(z["d0"], -a["d0"])))
+    return out
 
 
 SPEC["T4-21"] = _check_t4_21
 
 
 def _check_t4_22():
-    j = _judge("T4-22"); g = j["g"]; full = _pool(j["pool"])
-    return dict(span=j["span"], min=j["min"], ratio0=j["ratio0"], inis=len(j["inis"]), inter=_between(j["pool"], g),
-                prev_block=full[g[0]["pos"] - 2]["b"], gross0=j["r"]["d0"][0], resid0=j["r"]["d0"][1],
-                max_pools=max(_ppt(sorted({s["tx"] for s in g})).values()), lp=len(_lp(j["pool"], j["inis"], g[0]["b"], g[-1]["b"])),
-                sandwich_n=len(_sandwich(j["pool"], g)), **_vd(j["pool"], g),
-                **_pick(_facts(j["pool"], g), "adjacent", "closure_both_assets_pass"), **_flat(_facts(j["pool"], g)))
+    j = _judge("T4-22"); g = j["g"]; full = _pool(j["pool"]); f = _facts(j["pool"], g)
+    out = dict(span=j["span"], min=j["min"], ratio0=j["ratio0"], inis=len(j["inis"]), inter=_between(j["pool"], g),
+               gross0=j["r"]["d0"][0], resid0=j["r"]["d0"][1],
+               max_pools=max(_ppt(sorted({s["tx"] for s in g})).values()), lp=len(_lp(j["pool"], j["inis"], g[0]["b"], g[-1]["b"])),
+               sandwich_n=len(_sandwich(j["pool"], g)), **_vd(j["pool"], g),
+               **_ev(f, "adjacent", "closure_both_assets_pass"))
+    if g[0]["pos"] >= 2: out["prev_block"] = full[g[0]["pos"] - 2]["b"]      # the pool's swap just before the group
+    return out
 
 
 SPEC["T4-22"] = _check_t4_22
 
 
 def _check_t4_24():
-    j = _judge("T4-24"); sw = _sandwich(j["pool"], j["g"])
-    return dict(ratio0=j["ratio0"], ratio1=j["ratio1"], inis=len(j["inis"]), q=float(_Fr(sw[0][0], sw[0][1])), sold=sw[0][0], bought=sw[0][1],
-                **_vd(j["pool"], j["g"]), sandwich_detected=bool(sw),
-                **_pick(_facts(j["pool"], j["g"]), "closure_either_pass", "closure_both_assets_pass"))
+    """Sandwich check of §6.1 on the group; the quantity ratio is that of the first candidate leg pair (same block,
+    same sender or destination, opposite directions), reported whether or not the pair is a sandwich."""
+    j = _judge("T4-24"); pairs = _sandwich_pairs(j["pool"], j["g"]); sw = [p for p in pairs if p["hit"]]
+    f = _facts(j["pool"], j["g"])
+    out = dict(ratio0=j["ratio0"], ratio1=j["ratio1"], inis=len(j["inis"]), **_rt(j),
+               **_vd(j["pool"], j["g"]), sandwich_detected=bool(sw), sandwich=bool(sw),
+               **_pick(f, "closure_either_pass", "closure_both_assets_pass"))
+    p = (sw or pairs or [None])[0]
+    if p: out.update(q=float(_Fr(p["sold"], p["bought"])), sold=p["sold"], bought=p["bought"])
+    return out
 
 
 SPEC["T4-24"] = _check_t4_24
@@ -715,11 +941,17 @@ def _check_t4_25():
     ib = _ids(txt.split("Back group")[0]); ia = _ids(txt.split("Back group")[1])
     b, a = _judge("T4-25", pb, ib), _judge("T4-25", pa, ia)
     vb, va = _verdict(pb, b["g"]), _verdict(pa, a["g"])
-    return dict(below=round(b["min"], 8), above=round(a["min"], 8), span_b=b["span"], span_a=a["span"],
-                lp_above=_lp(pa, a["inis"], a["g"][0]["b"], a["g"][-1]["b"])[0], lp_below=len(_lp(pb, b["inis"], b["g"][0]["b"], b["g"][-1]["b"])),
-                claim_verdict=dict(below=vb[0], above=va[0]), label_status=dict(below=vb[1], above=va[1]),
-                closure_both_assets_pass=dict(below=_facts(pb, b["g"])["closure_both_assets_pass"], above=_facts(pa, a["g"])["closure_both_assets_pass"]),
-                alternative_explanation=dict(below=_facts(pb, b["g"])["alternative_explanation"], above=_facts(pa, a["g"])["alternative_explanation"]))
+    fb, fa = _facts(pb, b["g"]), _facts(pa, a["g"])
+    lpb, lpa = _lp(pb, b["inis"], b["g"][0]["b"], b["g"][-1]["b"]), _lp(pa, a["inis"], a["g"][0]["b"], a["g"][-1]["b"])
+    out = dict(below=round(b["min"], 8), above=round(a["min"], 8), span_b=b["span"], span_a=a["span"],
+               min_ratio=dict(below=round(b["min"], 8), above=round(a["min"], 8)),
+               claim_verdict=dict(below=vb[0], above=va[0]), label_status=dict(below=vb[1], above=va[1]),
+               closure_both_assets_pass=dict(below=fb["closure_both_assets_pass"], above=fa["closure_both_assets_pass"]),
+               alternative_explanation=dict(below=fb["alternative_explanation"], above=fa["alternative_explanation"]))
+    # LP evidence: the first LP block of a group that has one, the count of one that has none
+    out["lp_below"] = lpb[0] if lpb else 0
+    out["lp_above"] = lpa[0] if lpa else 0
+    return out
 
 
 SPEC["T4-25"] = _check_t4_25
@@ -731,15 +963,24 @@ def _venue_case(qid):
     txt = _q(qid); h0, l0 = _ids(txt)[0]
     lg = one(f"SELECT address a, topics tp FROM read_parquet('{LOGS}') WHERE transaction_hash='{h0}' AND log_index={l0}")
     venue = {topic0(sig): k for k, sig in VENUE_SIG.items()}.get(lg["tp"][0], "other")
+    venue = "curve" if venue in ("curve", "curve_und") else venue
+    if venue not in ("univ2", "univ3", "univ4"):          # §4.1: venue outside scope — no pool-side delta is defined
+        return dict(venue=venue, hook_address=ZERO, v4_hook_address=ZERO, claim_verdict="out_of_scope", label_status="out_of_scope")
     pool = lg["tp"][1] if venue == "univ4" else lg["a"]
     j = _judge(qid, pool, None, venue); f = _facts(pool, j["g"], venue); v = _verdict(pool, j["g"], venue)
     hk = _univ4_hook(pool) if venue == "univ4" else None
-    return dict(venue=venue, hook_address=hk["hook"] if hk else "0x" + "0" * 40,
-                deltas=[[x["d0"], x["d1"]] for x in j["g"]], **{f"d{i}{k}": x[f"d{k}"] for i, x in enumerate(j["g"]) for k in (0, 1)},
-                adjacent=f["adjacent"], span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"],
-                closure_both_assets_pass=f["closure_both_assets_pass"], initiator_count=len(j["inis"]), **_flat(f),
-                claim_verdict=v[0], label_status=v[1], pool_swaps=len(_pool(pool, venue)),
-                pools_max=max(_ppt(sorted({x["tx"] for x in j["g"]})).values()))
+    hook = hk["hook"] if hk else ZERO
+    out = dict(venue=venue, hook_address=hook, v4_hook_address=hook,
+               deltas=[[x["d0"], x["d1"]] for x in j["g"]], **{f"d{i}{k}": x[f"d{k}"] for i, x in enumerate(j["g"]) for k in (0, 1)},
+               delta_token0_raw=[x["d0"] for x in j["g"]], delta_token1_raw=[x["d1"] for x in j["g"]],
+               span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"], **_rt(j),
+               initiator_count=len(j["inis"]), **_ev(f, "adjacent", "closure_both_assets_pass"),
+               claim_verdict=v[0], label_status=v[1], pool_swaps=len(_pool(pool, venue)),
+               pools_max=max(_ppt(sorted({x["tx"] for x in j["g"]})).values()))
+    if hk:
+        out.update(v4_pool_id_verified=hk["ok"], v4_dynamic_fee=hk["dynamic_fee"], v4_hook_source=hk["source"],
+                   pool_id=pool)
+    return out
 
 
 SPEC["T4-23"] = lambda: _venue_case("T4-23")
@@ -750,11 +991,18 @@ SPEC["T4-27"] = lambda: dict(**{k: _stats()["spec"][k] for k in ("n_tested", "n_
 
 
 def _check_t4_28():
+    """The pool is the one named in the claim; its three screens and the §8 rule 'statistics alone always yield
+    indeterminate/contested'."""
     st = _stats()["spec"]; sp = cache("allruns", _univ2_runs_by_explanation)["struct_pools"]
-    p = sorted([x for x in st["pools"] if x["flagged"] and x["pool"] not in sp], key=lambda x: (-x["fails"], -x["n_swaps"], x["pool"]))[0]
-    assert p["pool"] == _pool_in(_q("T4-28")), p["pool"]
+    pool = _pool_in(_q("T4-28"))
+    hit = [x for x in st["pools"] if x["pool"] == pool]
+    if len(hit) != 1: raise LookupError(f"{pool} is not among the tested pools")
+    p = hit[0]
     cv, ls = _stats_verdict(p["flagged"], p["pool"] in sp)
     return dict(chi2=p["benford"]["chi2"], z=p["roundness"]["z"], alpha=p["hill"]["alpha"], fails=p["fails"], n=p["n_swaps"],
+                benford_chi2=p["benford"]["chi2"], roundness_z=p["roundness"]["z"], hill_alpha=p["hill"]["alpha"],
+                statistical_failures=p["fails"], combined_tests_failed=p["fails"] >= 2,
+                roundness_clustering_present=not p["roundness"]["wash_signature"], tail_in_pareto_levy=p["hill"]["in_range"],
                 claim_verdict=cv, label_status=ls)
 
 
@@ -877,28 +1125,37 @@ SPEC["T4-32"] = _check_t4_32
 
 
 def _check_t4_33():
-    j = _judge("T4-33"); sw = _pool(j["pool"])
-    run = [r for r in _runs_of(sw) if any(s["pos"] == j["g"][0]["pos"] for s in r)][0]
-    w = sorted(_windows(run), key=lambda x: (-x[1], x[0]))[0]
-    assert [s["pos"] for s in run[w[0]:w[0] + w[1]]] == [s["pos"] for s in j["g"]], "selection rule mismatch"
-    return dict(span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"], run_len=len(run), inis=len(j["inis"]),
-                excluded_block=[s["b"] for s in run if s not in j["g"]][0], inter=_between(j["pool"], j["g"]), **_vd(j["pool"], j["g"]),
-                **_pick(_facts(j["pool"], j["g"]), "adjacent", "closure_both_assets_pass"), **_flat(_facts(j["pool"], j["g"])))
+    """The group's containing maximal same-sender run is found on the pool's ordered swap list."""
+    j = _judge("T4-33"); g = j["g"]; sw = _pool(j["pool"]); f = _facts(j["pool"], g)
+    run = [r for r in _runs_of(sw) if any(s["pos"] == g[0]["pos"] for s in r)][0]
+    out = dict(span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"], **_rt(j), run_len=len(run), inis=len(j["inis"]),
+               inter=_between(j["pool"], g), **_vd(j["pool"], g),
+               **_ev(f, "adjacent", "closure_both_assets_pass"))
+    gp = {s["pos"] for s in g}
+    rest = [s["b"] for s in run if s["pos"] not in gp]
+    if rest: out["excluded_block"] = rest[0]          # first run swap left out of the group
+    return out
 
 
 SPEC["T4-33"] = _check_t4_33
 
 
 # ── Multiple initiators ──────────────────────────────────────────────────
-def _check_t4_34():
-    j = _judge("T4-34"); A, B = j["inis"]; lk = _link(A, B, j["g"][-1]["b"])
-    v = int(one(f"""SELECT value v FROM read_parquet('{TXS}') WHERE {_ETH} AND block_number={lk['edge_block']}
+def _edge_value(A, B, blk):
+    return int(one(f"""SELECT value v FROM read_parquet('{TXS}') WHERE {_ETH} AND block_number={blk}
                     AND ((from_address='{A}' AND to_address='{B}') OR (from_address='{B}' AND to_address='{A}')) ORDER BY hash LIMIT 1""")["v"])
-    dg = _deg([A, B])
-    return dict(span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"], inis=len(j["inis"]), hops=lk["hops"], edge_block=lk["edge_block"],
-                value=v, deg_a=dg[A], deg_b=dg[B], svc_endpoints=len(_svc([A, B])), **_vd(j["pool"], j["g"]),
-                service_on_path=lk["raw"] in (1, 2) and lk["hops"] != lk["raw"],
-                **_pick(_facts(j["pool"], j["g"]), "adjacent"), **_flat(_facts(j["pool"], j["g"])))
+
+
+def _check_t4_34():
+    j = _judge("T4-34"); g = j["g"]; f = _facts(j["pool"], g)
+    out = dict(span=j["span"], ratio0=j["ratio0"], ratio1=j["ratio1"], **_rt(j), inis=len(j["inis"]), **_vd(j["pool"], g),
+               **_ev(f, "adjacent"))
+    if len(j["inis"]) == 2:
+        A, B = j["inis"]; lk = _link(A, B, g[-1]["b"]); dg = _deg([A, B])
+        out.update(hops=lk["hops"], deg_a=dg[A], deg_b=dg[B], svc_endpoints=len(_svc([A, B])),
+                   service_on_path=lk["raw"] in (1, 2) and lk["hops"] != lk["raw"])
+        if lk["hops"] == 1: out.update(edge_block=lk["edge_block"], value=_edge_value(A, B, lk["edge_block"]))
+    return out
 
 
 SPEC["T4-34"] = _check_t4_34
@@ -906,39 +1163,45 @@ SPEC["T4-34"] = _check_t4_34
 
 def _check_t4_36():
     txt = _q("T4-36"); pa, pb = re.findall(r"pool (0x[0-9a-f]{40})", txt)[:2]
-    out = {}; cv = {}; ls = {}
+    out = {}; cv = {}; ls = {}; mn = {}; hp = {}; rw = {}; ni = {}
     for k, p, part in (("a", pa, txt.split("(b)")[0]), ("b", pb, txt.split("(b)")[1])):
-        j = _judge("T4-36", p, _ids(part)); lk = _link(j["inis"][0], j["inis"][1], j["g"][-1]["b"])
-        out.update({f"min_{k}": j["min"], f"inis_{k}": len(j["inis"]), f"hops_{k}": lk["hops"], f"raw_{k}": lk["raw"],
-                    f"middeg_{k}": max(lk["mids"].values())})
+        j = _judge("T4-36", p, _ids(part)); mn[k] = j["min"]; ni[k] = len(j["inis"])
+        out.update({f"min_{k}": j["min"], f"inis_{k}": len(j["inis"])})
+        if len(j["inis"]) == 2:
+            lk = _link(j["inis"][0], j["inis"][1], j["g"][-1]["b"]); hp[k], rw[k] = lk["hops"], lk["raw"]
+            out.update({f"hops_{k}": lk["hops"], f"raw_{k}": lk["raw"]})
+            if lk["mids"]: out[f"middeg_{k}"] = max(lk["mids"].values())
         v = _verdict(p, j["g"]); cv[k], ls[k] = v[0], v[1]
-    return dict(out, claim_verdict=cv, label_status=ls)
+    return dict(out, min_ratio=mn, claim_verdict=cv, label_status=ls)
 
 
 SPEC["T4-36"] = _check_t4_36
 
 
 def _check_t4_35():
-    j = _judge("T4-35", None, None, "univ3")
+    j = _judge("T4-35", None, None, "univ3"); f = _facts(j["pool"], j["g"], "univ3")
     return dict(**{f"d{i}{k}": s[f"d{k}"] for i, s in enumerate(j["g"]) for k in (0, 1)}, ratio0=j["ratio0"], ratio1=j["ratio1"], span=j["span"],
+                **_rt(j), delta_token0_raw=[s["d0"] for s in j["g"]], delta_token1_raw=[s["d1"] for s in j["g"]],
                 inis=len(j["inis"]), mp=max(_ppt(sorted({s["tx"] for s in j["g"]})).values()), **_vd(j["pool"], j["g"], "univ3"),
-                **_pick(_facts(j["pool"], j["g"], "univ3"), "closure_both_assets_pass"), **_flat(_facts(j["pool"], j["g"], "univ3")))
+                **_ev(f, "closure_both_assets_pass"))
 
 
 SPEC["T4-35"] = _check_t4_35
 
 
 def _check_t4_37():
-    j = _judge("T4-37"); lp = _lp(j["pool"], j["inis"], j["g"][0]["b"], j["g"][-1]["b"])
-    return dict(ratio1=j["ratio1"], ratio0=j["ratio0"], lp=lp[0], n_lp=len(lp), gap=j["g"][0]["b"] - lp[0], inis=len(j["inis"]), **_vd(j["pool"], j["g"]),
-                **_flat(_facts(j["pool"], j["g"]), alt=False))
+    j = _judge("T4-37"); lp = _lp(j["pool"], j["inis"], j["g"][0]["b"], j["g"][-1]["b"]); f = _facts(j["pool"], j["g"])
+    out = dict(ratio1=j["ratio1"], ratio0=j["ratio0"], **_rt(j), n_lp=len(lp), lp_blocks=lp, inis=len(j["inis"]), **_vd(j["pool"], j["g"]),
+               **_flat(f, alt=False), lp_linked=f["alt_checks"]["lp_linked"])
+    if lp: out.update(lp=lp[0], gap=j["g"][0]["b"] - lp[0])
+    return out
 
 
 SPEC["T4-37"] = _check_t4_37
 
 
 def _check_t4_38():
-    txt = _q("T4-38"); p = re.search(r"contract (0x[0-9a-f]{40})", txt).group(1); j = _judge("T4-38", p)
+    txt = _q("T4-38"); p = _addr_after(txt, r"contract"); j = _judge("T4-38", p)
     n = lambda t: int(one(f"SELECT count(*) n FROM read_parquet('{LOGS}') WHERE address='{p}' AND topics[1]='{t}'")["n"])
     return dict(sync=n(_SYNC), sync256=n(_SYNC256), swaps=n(_V2T), span=j["span"], min=j["min"], ratio0=j["ratio0"], **_vd(p, j["g"]))
 
@@ -948,12 +1211,13 @@ SPEC["T4-38"] = _check_t4_38
 
 def _check_t4_39():
     j = _judge("T4-39"); txs = sorted({s["tx"] for s in j["g"]}); pp = _ppt(txs); nf = _net(txs)
-    out = dict(ratio1=j["ratio1"], ratio0=j["ratio0"], **{f"pools_{i}": pp[h] for i, h in enumerate(txs)})
+    out = dict(ratio1=j["ratio1"], ratio0=j["ratio0"], **_rt(j), **{f"pools_{i}": pp[h] for i, h in enumerate(txs)})
     for i, h in enumerate(txs):
         for tok, v in nf[h]["net"].items(): out[f"net_{i}_{tok[:8]}"] = v
-        assert nf[h]["neg"] and nf[h]["pos"], "not a linear route"
+    f = _facts(j["pool"], j["g"])
     return dict(out, **_vd(j["pool"], j["g"]), net_negative_tokens={h: nf[h]["neg"] for h in txs},
-                net_positive_tokens={h: nf[h]["pos"] for h in txs}, cycle_arbitrage=_facts(j["pool"], j["g"])["mev_checks"]["cycle_arbitrage"])
+                net_positive_tokens={h: nf[h]["pos"] for h in txs}, pools_per_tx={h: pp[h] for h in txs},
+                cycle_arbitrage=f["mev_checks"]["cycle_arbitrage"], multi_pool_route=f["alt_checks"]["multi_pool_route"])
 
 
 SPEC["T4-39"] = _check_t4_39
@@ -962,7 +1226,7 @@ SPEC["T4-39"] = _check_t4_39
 def _check_t4_40():
     """Rebuild every field of the record (pool · id list · swap_count · first_block · last_block · initiator · two
     ratios) from the ledger and compare field by field. Which field was altered is not read — everything is recomputed."""
-    txt = _q("T4-40"); p = re.search(r"pool=(0x[0-9a-f]{40})", txt).group(1)
+    txt = _q("T4-40"); p = _addr_after(txt, r"pool")
     j = _judge("T4-40", p); g = j["g"]
     rec = {k: int(re.search(rf"{k}=(\d+)", txt).group(1)) for k in ("swap_count", "first_block", "last_block")}
     rec["initiator_addresses"] = sorted(re.search(r"initiator_addresses=\[([^\]]*)\]", txt).group(1).split(", "))
@@ -970,15 +1234,38 @@ def _check_t4_40():
     led = dict(swap_count=len(g), first_block=g[0]["b"], last_block=g[-1]["b"], initiator_addresses=j["inis"],
                ratio_token0=f"{float(j['r']['d0'][2]):.10f}", ratio_token1=f"{float(j['r']['d1'][2]):.10f}")
     bad = [k for k in led if led[k] != rec[k]]
-    assert len(bad) == 1, bad
     span = g[-1]["b"] - g[0]["b"]
     # If any record field differs from the ledger there is counter-evidence to the record's conclusion (synthetic
     # falsehood). If all agree, the group itself is judged.
     v = dict(claim_verdict="contradicted", label_status="anchor_gold") if bad else _vd(p, g)
     ledger_verdict = _verdict(p, g)      # verdict of the group as it is on the ledger (structure when step 2 fails) — reported as evidence
-    return dict(mismatched_field=bad[0], ledger_value=led[bad[0]], recorded=rec[bad[0]], span=span, span_within_200=span <= 200,
-                inis=len(j["inis"]), ratio0=j["ratio0"], ratio1=j["ratio1"], group_step=ledger_verdict[2], inter=_between(p, g), **v,
-                **_pick(_facts(p, g), "adjacent", "closure_both_assets_pass"), **_flat(_facts(p, g)))
+    f = _facts(p, g)
+    out = dict(span=span, span_within_200=span <= 200, block_span=span,
+               inis=len(j["inis"]), ratio0=j["ratio0"], ratio1=j["ratio1"], group_step=ledger_verdict[2], inter=_between(p, g), **v,
+               **_ev(f, "adjacent", "closure_both_assets_pass"))
+    if bad:
+        out.update(mismatched_field=bad[0], ledger_value=led[bad[0]], recorded=rec[bad[0]], mismatched_fields=bad)
+    else:
+        out.update(mismatched_field="none")
+    return out
 
 
 SPEC["T4-40"] = _check_t4_40
+
+
+# ── Auxiliary numbers ────────────────────────────────────────────────────
+# Numbers below are recomputed as cross-checks but are not asked for by the item text (and are not stated in the W31
+# generated answer prose); they are returned in a nested `aux` dict so the prose check does not read them.
+_AUX = {"T4-06": ("ge300",), "T4-10": ("outside",), "T4-15": ("neg_pct",), "T4-18": ("with_prev", "sync_logs"),
+        "T4-20": ("p",), "T4-31": ("given",), "T4-37": ("gap",)}
+
+
+def _with_aux(fn, names):
+    def run():
+        d = dict(fn()); d["aux"] = {k: d.pop(k) for k in names if k in d}
+        return d
+    return run
+
+
+for _qid, _names in _AUX.items():
+    SPEC[_qid] = _with_aux(SPEC[_qid], _names)

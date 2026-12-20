@@ -20,7 +20,10 @@ Approach:
     of the stipulated configuration, with features the item does not state absent; a verdict is returned only when
     all such instances land on the same table row;
   - the liquidation grade of an item whose text does not state list membership reads the frozen cross-check list
-    (the Dune lending table, $CHAINQA_DUNE/lending_borrow.parquet; default <data>/Dune_data).
+    (the contracts that emitted borrow_liquidation in the Dune lending table of the week, config.dune("lending_borrow"));
+  - nothing is keyed to an observation week: case pools, blocks, transactions and addresses come from the item text,
+    the window and file locations from lib.config (CHAINQA_WEEK). Window facts quoted in an item (block range, swap
+    counts, list size) are never used as inputs.
 """
 import collections as C
 import glob
@@ -151,26 +154,35 @@ SPEC["T3-04"] = lambda: cache("t3rc", _t3_reciprocal)
 SPEC["T3-09"] = lambda: (lambda s, r: dict(same_sender_before=s["pairs"], same_sender_after=s["same_block"],
     reciprocal_before=r["pairs"], reciprocal_after=r["same_block"]))(cache("t3ss", _t3_same_sender), cache("t3rc", _t3_reciprocal))
 
-_SPOOL = "0x000dd0b1528a396c6ea2e09796a7b4a534e9e37b"; _SBLK = 25376136
+def _case_of(qid):
+    """(pool, block) of a three-swap sequence item, read from the item text ('pool 0x…' · 'block N')."""
+    return ADDRS(qid)[0], _block_of(qid)
 
 
-def _t3_case():
+def _t3_case(pool, blk):
+    """The three consecutive UniV2 swaps the item names (pool and block read from its text)."""
     legs = []
     for d, tx, snd, li in con().execute(f"""SELECT l.data, l.transaction_hash, t.from_address, l.log_index
         FROM read_parquet('{LOGS}') l JOIN read_parquet('{TXS}') t ON t.hash=l.transaction_hash
-        WHERE l.address='{_SPOOL}' AND l.block_number={_SBLK} AND l.topics[1]='{_T3SIG['univ2']}' ORDER BY l.log_index""").fetchall():
+        WHERE l.address='{pool}' AND l.block_number={blk} AND l.topics[1]='{_T3SIG['univ2']}' ORDER BY l.log_index""").fetchall():
         d0 = _w(d, 0) - _w(d, 2); d1 = _w(d, 1) - _w(d, 3)
         legs.append(dict(tx=tx, snd=snd, li=int(li), d0=d0, d1=d1, price=_Fr(abs(d1), abs(d0))))
+    if len(legs) != 3: raise ValueError(f"expected three UniV2 swaps of {pool} in block {blk}, found {len(legs)}")
     f, v, b = legs
     liq = int(con().execute(f"""SELECT count(*) FROM read_parquet('{LOGS}') WHERE transaction_hash IN ('{f['tx']}','{b['tx']}') AND topics[1] IN ({_LIQIN})""").fetchone()[0])
     gap = float((f["price"] - v["price"]) / f["price"] * 100)
-    return dict(front_price=round(float(f["price"]), 6), victim_price=round(float(v["price"]), 6), back_price=round(float(b["price"]), 6),
+    return dict(front_price=float(f["price"]), victim_price=float(v["price"]), back_price=float(b["price"]),
         price_gap_pct=round(gap, 4), reciprocal=f["d0"] * b["d0"] < 0, same_sender=f["snd"] == b["snd"],
         victim_third_party=v["snd"] not in (f["snd"], b["snd"]), same_block=True, liq_events=liq, liq_absent=liq == 0,
         tau_pass={str(t): bool(v["price"] < f["price"] * (1 - _Fr(t).limit_denominator(10 ** 6))) for t in (0.0005, 0.001, 0.002, 0.005)})
 
 
-SPEC["T3-05"] = lambda: {k: v for k, v in cache("t3case", _t3_case).items() if k in ("front_price", "victim_price", "back_price", "price_gap_pct")}
+def T3CASE(qid):
+    pool, blk = _case_of(qid)
+    return cache(f"t3case:{pool}:{blk}", lambda: _t3_case(pool, blk))
+
+
+SPEC["T3-05"] = lambda: {k: v for k, v in T3CASE("T3-05").items() if k in ("front_price", "victim_price", "back_price", "price_gap_pct")}
 
 
 def _t3_arb_case():
@@ -294,7 +306,7 @@ def _poolside(sig, data):
 
 
 def _pools():
-    """UniV4 pool table — archive Initialize collection + W26 Initialize logs. PoolKey is re-hashed (assembled word by
+    """UniV4 pool table — archive Initialize collection + Initialize logs of the window. PoolKey is re-hashed (assembled word by
     word) and only entries whose hash equals the poolId are kept."""
     from Crypto.Hash import keccak
     out = {}
@@ -308,7 +320,7 @@ def _pools():
     for L in j["chunks"].values():
         for x in L: put(x["topics"], x["data"], "archive")
     for tp, d in _q(f"SELECT topics, data FROM read_parquet('{LOGS}') WHERE address='{_PM}' AND topics[1]='{_INIT}'"):
-        if tp[1] not in out: put(tp, d, "w26")
+        if tp[1] not in out: put(tp, d, "window")
     return out
 
 
@@ -576,7 +588,9 @@ def _check_t3_32():
     asset = lambda k: "ETH/WETH" if k == WETH else k          # ETH and WETH are reported under one asset name
     dn = sorted((asset(k), abs(v)) for k, v in m["net"].items() if v < 0); up = sorted((asset(k), v) for k, v in m["net"].items() if v > 0)
     return dict(success=m["ok"], swaps=m["swaps"], pools=m["pools"], tokens_decreased=m["down"], tokens_increased=m["up"],
-                decreased_token=dn[0][0], increased_token=up[0][0], decreased_amount=dn[0][1], increased_amount=up[0][1], builder_payment_wei=m["tip"], undecoded_legs=len(_legs(m)), **_verdict(_arb_judge(m, "T3-32")))
+                decreased_token=dn[0][0], increased_token=up[0][0],
+                diagnostics={"decreased_amount": dn[0][1], "increased_amount": up[0][1], "builder_payment_wei": m["tip"], "undecoded_legs": len(_legs(m))},
+                **_verdict(_arb_judge(m, "T3-32")))
 
 
 SPEC["T3-32"] = _check_t3_32
@@ -610,7 +624,8 @@ def _check_t3_38():
           if a in m["ben"] and b not in m["ben"] and (b, a) in g and (s - g[(b, a)]) and (g[(b, a)] - s)}
     return dict(success=m["ok"], decoded_swaps=m["swaps"], decoded_pools=m["pools"], tokens_decreased=m["down"], tokens_increased=m["up"],
                 flash_lender=one_or_list(lenders), exchange_counterparties=dict(sorted(ex.items())),
-                ethweth_net_wei=m["ethweth"], gas_cost_wei=m["gas"], builder_payment_wei=m["tip"], undecoded_legs=len(_legs(m)), **_verdict(_arb_judge(m, "T3-38")))
+                ethweth_net_wei=m["ethweth"], gas_cost_wei=m["gas"],
+                diagnostics={"builder_payment_wei": m["tip"], "undecoded_legs": len(_legs(m))}, **_verdict(_arb_judge(m, "T3-38")))
 
 
 SPEC["T3-38"] = _check_t3_38
@@ -718,7 +733,8 @@ def _check_t3_26():
     return dict(reciprocal=f["dir"] != b["dir"], same_sender=f["s"] == b["s"], victim_third_party=bool(between),
                 victim_same_direction=v["dir"] == f["dir"],
                 price_gap_pct=_dec((f["rate"] - v["rate"]) / f["rate"] * 100, 4), worse_at_tau=v["rate"] < f["rate"] * (1 - _TAU),
-                same_block=f["b"] == b["b"], liquidation_events=liq, liq_absent=liq == 0, victim_pool_delta0=v["d0"],
+                same_block=f["b"] == b["b"], liq_absent=liq == 0,
+                diagnostics={"liquidation_events": liq, "victim_pool_delta0": v["d0"]},
                 **_verdict(_sand_judge(f, b, L, liq)))
 
 
@@ -745,7 +761,7 @@ def _check_t3_28():
     between = [x for x in L if f["k"] < x["k"] < b["k"] and x["s"] not in (f["s"], b["s"])]
     return dict(reciprocal=f["dir"] != b["dir"], same_sender=f["s"] == b["s"], victim_third_party=bool(between),
                 worse_at_tau=bool(mid) and min(x["rate"] for x in mid) < f["rate"] * (1 - _TAU), same_block=f["b"] == b["b"],
-                liq_absent=liq == 0, leg1_pool_delta0=abs(f["d0"]), leg2_pool_delta0=abs(b["d0"]),
+                liq_absent=liq == 0, diagnostics={"leg1_pool_delta0": abs(f["d0"]), "leg2_pool_delta0": abs(b["d0"])},
                 **_verdict(_sand_judge(f, b, L, liq)))
 
 
@@ -765,7 +781,8 @@ def _check_t3_29():
     ff, bf = final(f["h"], f["rcp"]), final(b["h"], b["rcp"])
     return dict(reciprocal=f["dir"] != b["dir"], same_block=f["b"] == b["b"], victim_third_party=bool(mid),
                 worse_at_tau=bool(mid) and min(x["rate"] for x in mid) < f["rate"] * (1 - _TAU), same_sender=f["s"] == b["s"],
-                common_beneficiary=bool(ff & bf), front_pool_delta0=abs(f["d0"]), back_pool_delta0=abs(b["d0"]), liquidation_events=liq,
+                common_beneficiary=bool(ff & bf), liquidation_events=liq,
+                diagnostics={"front_pool_delta0": abs(f["d0"]), "back_pool_delta0": abs(b["d0"])},
                 front_final_recipient=sorted(ff)[0] if len(ff) == 1 else sorted(ff),
                 back_final_recipient=sorted(bf)[0] if len(bf) == 1 else sorted(bf),
                 **_verdict(_sand_judge(f, b, L, liq, router=router, finals=(ff, bf))))
@@ -817,7 +834,7 @@ def _check_t3_36():
     # the claimed address's involvement in transfers sets the strength of the refutation.
     h = HASHES("T3-36")[0]
     snd = _q(f"SELECT from_address FROM read_parquet('{TXS}') WHERE hash='{h}'")[0][0]
-    claimed = next(a for a in ADDRS("T3-36") if a == snd)
+    claimed = re.search(r"is (0x[0-9a-f]{40}), which sent", QTEXT("T3-36")).group(1)       # the address the claim names
     d = _q(f"""SELECT data FROM read_parquet('{LOGS}') WHERE transaction_hash='{h}'
                AND topics[1]='{topic0("LiquidationCall(address,address,address,uint256,uint256,address,bool)")}'""")[0][0]
     ev_liq = "0x" + d[2 + 64 * 2 + 24:2 + 64 * 3]
@@ -855,7 +872,7 @@ SPEC["T3-39"] = _check_t3_39
 # does not state are absent (instances carrying them are reported as excluded, never judged into the verdict), the
 # table is applied to each remaining instance, and the item gets a verdict only when instances exist and all land
 # on the same row (_premise_verdict raises otherwise).
-LENDING = os.path.join(os.path.abspath(os.environ.get("CHAINQA_DUNE", os.path.join(config.DATA, "Dune_data"))), "lending_borrow.parquet")
+LENDING = config.dune("lending_borrow")
 _AAVE_LIQ = [topic0(s) for s in _LIQSIGS[:2]]          # LiquidationCall (with and without receiveAToken)
 _COMP_LIQ = topic0(_LIQSIGS[2])                         # LiquidateBorrow
 
@@ -878,8 +895,10 @@ def _liq_in(hs):
 
 
 def _crosscheck_list():
-    """Frozen liquidation cross-check list: every contract named in the Dune lending table. It only sets the grade."""
-    return {a.lower() for (a,) in _q(f"SELECT DISTINCT project_contract_address FROM read_parquet('{LENDING}') WHERE project_contract_address IS NOT NULL")}
+    """Frozen liquidation cross-check list as the items define it: the contracts that emitted borrow_liquidation in the
+    reference-standard Dune lending_borrow table of the window. It only sets the grade (rulebook section 7.3)."""
+    return {a.lower() for (a,) in _q(f"""SELECT DISTINCT project_contract_address FROM read_parquet('{LENDING}')
+                                         WHERE transaction_type='borrow_liquidation' AND project_contract_address IS NOT NULL""")}
 
 
 # ── Arbitrage ─────────────────────────────────────────────────────────────
@@ -954,13 +973,13 @@ def _sand_block_case(qid):
 
 
 def _check_t3_06():
-    got = {k: v for k, v in cache("t3case", _t3_case).items() if k in ("reciprocal", "same_sender", "victim_third_party", "same_block", "liq_absent")}
+    got = {k: v for k, v in T3CASE("T3-06").items() if k in ("reciprocal", "same_sender", "victim_third_party", "same_block", "liq_absent")}
     return dict(got, **_verdict(_sand_block_case("T3-06")))
 
 
 def _check_t3_07():
     """Threshold sensitivity is reported for four values; the verdict uses the adopted τ = 0.005."""
-    return dict(tau_pass=cache("t3case", _t3_case)["tau_pass"], **_verdict(_sand_block_case("T3-07")))
+    return dict(tau_pass=T3CASE("T3-07")["tau_pass"], **_verdict(_sand_block_case("T3-07")))
 
 
 def _sender_worst_pairs():
@@ -1044,7 +1063,10 @@ def _liq_events():
     """Every LiquidationCall / LiquidateBorrow event with the claim evidence of the liquidation table: success, roles,
     debt outflow from and collateral inflow to the event's liquidator (3-topic Transfer logs of the same tx), the
     emitter's list membership, and whether debt and collateral are the same asset. Other liquidation signatures are
-    not decoded here."""
+    not decoded here. An event whose topic count and data length are not the declared layout of its signature
+    (LiquidationCall: 3 indexed assets/user + debtToCover · liquidatedCollateralAmount · liquidator [· receiveAToken];
+    LiquidateBorrow: no indexed argument, data words liquidator · borrower · repayAmount · cTokenCollateral · seizeTokens)
+    cannot have its roles or amounts read; it is kept with decodable=False and never judged."""
     ev = _q(f"""SELECT l.transaction_hash, l.address, l.topics, l.data, t.receipt_status FROM read_parquet('{LOGS}') l
                 JOIN read_parquet('{TXS}') t ON t.hash=l.transaction_hash WHERE l.topics[1] IN ({",".join(repr(x) for x in _AAVE_LIQ + [_COMP_LIQ])})""")
     con().execute("CREATE OR REPLACE TEMP TABLE _le AS SELECT unnest(?) AS h", [sorted({x[0] for x in ev})])
@@ -1055,6 +1077,9 @@ def _liq_events():
     LST = cache("crosscheck_list", _crosscheck_list); out = []
     for h, emit, tp, d, st in ev:
         a = lambda i: "0x" + d[2 + 64 * i + 24:2 + 64 * (i + 1)]
+        if (len(tp), len(d)) != _LIQ_LAYOUT[tp[0]]:
+            out.append(dict(h=h, emitter=emit, ok=int(st) == 1, decodable=False, listed=emit in LST))
+            continue
         if tp[0] in _AAVE_LIQ:
             coll, debt, bor = ("0x" + x[26:] for x in tp[1:4]); d2c, lca, liq = _w(d, 0), _w(d, 1), a(2)
             rep = any(tok == debt and f == liq and v == d2c for tok, f, t, v in X[h])
@@ -1064,9 +1089,13 @@ def _liq_events():
             paid = [tok for tok, f, t, v in X[h] if f == liq and t == emit and v == rp]
             rep, debt = bool(paid), (paid[0] if paid else None)
             got = any(tok == coll and f == bor and t == liq for tok, f, t, v in X[h])
-        out.append(dict(h=h, emitter=emit, ok=int(st) == 1, borrower=bor, liquidator=liq, flow_closed=rep and got,
+        out.append(dict(h=h, emitter=emit, ok=int(st) == 1, decodable=True, borrower=bor, liquidator=liq, flow_closed=rep and got,
                         same_asset=debt == coll, listed=emit in LST))
     return out
+
+
+# (topic count, data length) of the declared layouts
+_LIQ_LAYOUT = {_AAVE_LIQ[0]: (4, 2 + 4 * 64), _AAVE_LIQ[1]: (4, 2 + 3 * 64), _COMP_LIQ: (1, 2 + 5 * 64)}
 
 
 def _judge_event(e):
@@ -1095,17 +1124,20 @@ def _check_t3_17():
     """Premise instances: liquidations the table supports whose debt and collateral are different assets (the value
     comparison the item asks for)."""
     priced = bool(cache("price_surface", _price_surface))
-    inst = [e for e in cache("liq_events", _liq_events) if not e["same_asset"] and _judge_event(e)[0] == "supported"]
-    return dict(price_surface_present=priced, diagnostics={"supported_cross_asset_events": len(inst)},
+    E = cache("liq_events", _liq_events)
+    inst = [e for e in E if e["decodable"] and not e["same_asset"] and _judge_event(e)[0] == "supported"]
+    return dict(price_surface_present=priced, diagnostics={"supported_cross_asset_events": len(inst),
+                                                           "undecodable_layout_events": sum(not e["decodable"] for e in E)},
                 **_verdict(_premise_verdict([_discount_judge(_judge_event(e), priced) for e in inst], "T3-17")))
 
 
 def _check_t3_18():
     """Premise instances: successful liquidation events with separate roles and a closed flow whose emitter never
     appears on the cross-check list."""
-    inst = [e for e in cache("liq_events", _liq_events)
-            if e["ok"] and e["borrower"] != e["liquidator"] and e["flow_closed"] and not e["listed"]]
-    return dict(diagnostics={"off_list_closed_events": len(inst)},
+    E = cache("liq_events", _liq_events)
+    inst = [e for e in E if e["decodable"] and e["ok"] and e["borrower"] != e["liquidator"] and e["flow_closed"] and not e["listed"]]
+    return dict(diagnostics={"off_list_closed_events": len(inst), "crosscheck_list_size": len(cache("crosscheck_list", _crosscheck_list)),
+                             "undecodable_layout_events": sum(not e["decodable"] for e in E)},
                 **_verdict(_premise_verdict([_judge_event(e) for e in inst], "T3-18")))
 
 
